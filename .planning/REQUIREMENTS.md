@@ -39,7 +39,23 @@
 - **Integracja ze sklepami online** — Poza zakresem projektu studenckiego.
 
 ## Traceability
-*(To be filled by roadmapper)*
+
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+| REQ-INF-01 | Phase 1 | Pending |
+| REQ-INF-02 | Phase 1 | Pending |
+| REQ-AUTH-01 | Phase 1 | Pending |
+| REQ-AUTH-02 | Phase 1 | Pending |
+| REQ-FRID-01 | Phase 2 | Pending |
+| REQ-FRID-02 | Phase 2 | Pending |
+| REQ-FRID-03 | Phase 2 | Pending |
+| REQ-RECI-01 | Phase 3 | Pending |
+| REQ-RECI-02 | Phase 3 | Pending |
+| REQ-RECI-03 | Phase 3 | Pending |
+| REQ-RECI-04 | Phase 3 | Pending |
+| REQ-UI-01 | Phase 3 | Pending |
+| REQ-UI-02 | Phase 3 | Pending |
+| REQ-UI-03 | Phase 3 | Pending |
 
 ---
 *Last updated: 4 maja 2026 after requirements definition*
