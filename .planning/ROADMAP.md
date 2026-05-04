@@ -17,7 +17,10 @@
   2. Services share validation logic via a common Zod package.
   3. User can register, log in, and receive a valid JWT.
   4. Microservices reject requests without a valid or expired JWT.
-**Plans**: TBD
+**Plans**: 3 plans
+- [ ] 01-01-PLAN.md — Monorepo Foundation & Shared Logic
+- [ ] 01-02-PLAN.md — Auth Service Implementation
+- [ ] 01-03-PLAN.md — Protected Services Skeletons
 
 ### Phase 2: Virtual Fridge & Inventory
 **Goal**: Enable users to manage their food inventory.
@@ -49,6 +52,6 @@
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Infrastructure & Auth | 0/0 | Not started | - |
+| 1. Infrastructure & Auth | 0/3 | In progress | - |
 | 2. Virtual Fridge & Inventory | 0/0 | Not started | - |
 | 3. AI Recipes & UI Polish | 0/0 | Not started | - |
