@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import { authMiddleware } from '@ingredio/shared';
+import fridgeRoutes from './routes/fridge.ts';
 
 dotenv.config();
 
@@ -14,13 +15,8 @@ const MONGO_URI = process.env.MONGO_URI || 'mongodb://mongodb:27017/ingredio';
 app.use(cors());
 app.use(express.json());
 
-// Protected route
-app.get('/api/fridge', authMiddleware(JWT_SECRET), (req: any, res) => {
-  res.json({ 
-    message: 'Witaj w swojej wirtualnej lodówce!',
-    user: req.user 
-  });
-});
+// Fridge routes
+app.use('/api/fridge', authMiddleware(JWT_SECRET), fridgeRoutes);
 
 // Health check
 app.get('/health', (req, res) => {
