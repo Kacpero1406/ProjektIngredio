@@ -2,8 +2,8 @@
 
 ## Phases
 
-- [ ] **Phase 1: Infrastructure & Auth** - Foundation with Docker, shared schemas, and secure user access.
-- [ ] **Phase 2: Virtual Fridge & Inventory** - Management of user's available food resources.
+- [x] **Phase 1: Infrastructure & Auth** - Foundation with Docker, shared schemas, and secure user access.
+- [x] **Phase 2: Virtual Fridge & Inventory** - Management of user's available food resources.
 - [ ] **Phase 3: AI Recipes & UI Polish** - Intelligent recipe generation, favorites, and responsive frontend.
 
 ## Phase Details
@@ -18,9 +18,9 @@
   3. User can register, log in, and receive a valid JWT.
   4. Microservices reject requests without a valid or expired JWT.
 **Plans**: 3 plans
-- [ ] 01-01-PLAN.md — Monorepo Foundation & Shared Logic
-- [ ] 01-02-PLAN.md — Auth Service Implementation
-- [ ] 01-03-PLAN.md — Protected Services Skeletons
+- [x] 01-01-PLAN.md — Monorepo Foundation & Shared Logic
+- [x] 01-02-PLAN.md — Auth Service Implementation
+- [x] 01-03-PLAN.md — Protected Services Skeletons
 
 ### Phase 2: Virtual Fridge & Inventory
 **Goal**: Enable users to manage their food inventory.
@@ -31,8 +31,10 @@
   2. Input field provides autocomplete suggestions from a predefined ingredient list.
   3. User can view all items currently in their fridge.
   4. User can remove items from the fridge list.
-**Plans**: TBD
-**UI hint**: yes
+**Plans**: 3 plans
+- [x] 02-01-PLAN.md — Fridge Data Contracts & Models
+- [x] 02-02-PLAN.md — Autocomplete & Data Prep
+- [x] 02-03-PLAN.md — Fridge Inventory CRUD
 
 ### Phase 3: AI Recipes & UI Polish
 **Goal**: Deliver the core AI value and wrap the experience in a polished UI.
@@ -45,13 +47,16 @@
   4. Basic items (salt, water, etc.) are automatically handled/ignored in AI prompts.
   5. User can save recipes to "Favorites" and view them later.
   6. The application is fully responsive and usable on mobile devices.
-**Plans**: TBD
+**Plans**: 3 plans
+- [x] 03-01-PLAN.md — Recipe Service Foundations & Shared Logic
+- [x] 03-02-PLAN.md — AI Recipe Generation Implementation
+- [ ] 03-03-PLAN.md — Frontend Foundation & Auth Integration
 **UI hint**: yes
 
 ## Progress Table
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Infrastructure & Auth | 0/3 | In progress | - |
-| 2. Virtual Fridge & Inventory | 0/0 | Not started | - |
-| 3. AI Recipes & UI Polish | 0/0 | Not started | - |
+| 1. Infrastructure & Auth | 3/3 | Completed | 2026-05-05 |
+| 2. Virtual Fridge & Inventory | 3/3 | Completed | 2026-05-05 |
+| 3. AI Recipes & UI Polish | 2/3 | In Progress | - |
