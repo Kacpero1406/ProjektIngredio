@@ -35,6 +35,7 @@ Zmniejszenie marnowania jedzenia poprzez ułatwienie użytkownikom przygotowania
 ## Context
 
 Shipped v1.0 (MVP) with full microservice architecture and AI integration. 
+Incremental features log: .planning/INCREMENTAL_FEATURES.md
 Tech stack: React 19, Express 5, MongoDB 8, OpenAI SDK.
 Current focus: Quality assurance and performance optimization.
 

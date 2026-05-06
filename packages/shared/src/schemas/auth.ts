@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const registerSchema = z.object({
+export const UserRegisterSchema = z.object({
   email: z.string({
     required_error: "Email jest wymagany",
   }).email("Niepoprawny format email"),
@@ -9,7 +9,7 @@ export const registerSchema = z.object({
   }).min(8, "Hasło musi mieć co najmniej 8 znaków"),
 });
 
-export const loginSchema = z.object({
+export const UserLoginSchema = z.object({
   email: z.string({
     required_error: "Email jest wymagany",
   }).email("Niepoprawny format email"),
@@ -18,5 +18,5 @@ export const loginSchema = z.object({
   }),
 });
 
-export type RegisterInput = z.infer<typeof registerSchema>;
-export type LoginInput = z.infer<typeof loginSchema>;
+export type UserRegisterInput = z.infer<typeof UserRegisterSchema>;
+export type UserLoginInput = z.infer<typeof UserLoginSchema>;

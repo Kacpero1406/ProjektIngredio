@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { FridgeItem } from '../models/FridgeItem.ts';
-import { AddIngredientSchema } from '@ingredio/shared';
+import { AddIngredientSchema, UpdateIngredientSchema } from '@ingredio/shared';
 import { searchIngredients } from '../services/autocomplete.ts';
 
 const router = Router();
@@ -11,7 +11,7 @@ const router = Router();
  */
 router.get('/', async (req: any, res) => {
   try {
-    const items = await FridgeItem.find({ userId: req.user.userId });
+    const items = await FridgeItem.find({ userId: req.user.userId }).sort({ createdAt: -1 });
     res.json(items);
   } catch (error) {
     console.error('Error fetching fridge items:', error);
@@ -22,7 +22,6 @@ router.get('/', async (req: any, res) => {
 /**
  * POST /api/fridge
  * Dodawanie składnika do lodówki.
- * Walidacja Zod, normalizacja nazwy do małych liter.
  */
 router.post('/', async (req: any, res) => {
   try {
@@ -41,7 +40,9 @@ router.post('/', async (req: any, res) => {
 
     const newItem = new FridgeItem({
       userId: req.user.userId,
-      name: normalizedName // pre-save hook will also handle this, but explicit is fine
+      name: normalizedName,
+      amount: validated.amount,
+      unit: validated.unit
     });
 
     await newItem.save();
@@ -51,6 +52,39 @@ router.post('/', async (req: any, res) => {
       return res.status(400).json({ message: 'Nieprawidłowe dane', errors: error.errors });
     }
     console.error('Error adding fridge item:', error);
+    res.status(500).json({ message: 'Błąd serwera' });
+  }
+});
+
+/**
+ * PUT /api/fridge/:id
+ * Edycja składnika w lodówce.
+ */
+router.put('/:id', async (req: any, res) => {
+  try {
+    const validated = UpdateIngredientSchema.parse(req.body);
+    
+    const updateData: any = {};
+    if (validated.name) updateData.name = validated.name.toLowerCase();
+    if (validated.amount !== undefined) updateData.amount = validated.amount;
+    if (validated.unit !== undefined) updateData.unit = validated.unit;
+
+    const item = await FridgeItem.findOneAndUpdate(
+      { _id: req.params.id, userId: req.user.userId },
+      { $set: updateData },
+      { new: true }
+    );
+
+    if (!item) {
+      return res.status(404).json({ message: 'Nie znaleziono składnika lub brak uprawnień' });
+    }
+
+    res.json(item);
+  } catch (error: any) {
+    if (error.name === 'ZodError') {
+      return res.status(400).json({ message: 'Nieprawidłowe dane', errors: error.errors });
+    }
+    console.error('Error updating fridge item:', error);
     res.status(500).json({ message: 'Błąd serwera' });
   }
 });

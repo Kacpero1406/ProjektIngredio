@@ -11,6 +11,15 @@ const fridgeItemSchema = new mongoose.Schema({
     required: true,
     trim: true
   },
+  amount: {
+    type: Number,
+    required: false
+  },
+  unit: {
+    type: String,
+    required: false,
+    trim: true
+  },
   createdAt: {
     type: Date,
     default: Date.now

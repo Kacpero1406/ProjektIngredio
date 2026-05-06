@@ -2,13 +2,13 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: MVP
-status: complete
+status: active
 last_updated: "2026-05-06"
 progress:
   total_phases: 3
   completed_phases: 3
-  total_plans: 10
-  completed_plans: 10
+  total_plans: 15
+  completed_plans: 15
   percent: 100
 ---
 
@@ -19,28 +19,28 @@ progress:
 See: .planning/PROJECT.md (updated 2026-05-06)
 
 **Core value**: Zmniejszenie marnowania jedzenia poprzez ułatwienie użytkownikom przygotowania posiłków z tego, co już mają w domu, przy minimalnym wysiłku decyzyjnym.
-**Current focus**: Planning next milestone
+**Current focus**: User Experience & Session Management
 
 ## Current Position
 
-**Milestone**: v1.0 MVP - SHIPPED
-**Status**: Complete
-**Progress**: [████████████████████] 100%
+**Milestone**: Post-v1.0 Expansion
+**Status**: Active
+**Progress**: [████████████████████] 100% (Units & Quantities implemented)
 
 ## Performance Metrics
 
 - **Velocity**: High
 - **Quality Score**: 5/5
-- **Technical Debt**: Minimal (v1.0 features fully implemented)
+- **Technical Debt**: Minimal
 
 ## Accumulated Context
 
 ### Decisions
 
 - **Microservices**: Implemented (Auth, Fridge, Recipe).
-- **Stack**: React 19 (Completed), Express 5, MongoDB 8, OpenAI SDK (^4.55.0).
-- **AI**: OpenAI Structured Outputs with `zodResponseFormat` for 100% JSON reliability.
-- **Recipe Schema**: Defined in `@ingredio/shared`, includes ingredients (with `isOwned` flag), instructions, and prep time.
+- **Stack**: React 19, Express 5, MongoDB 8, OpenAI SDK (^4.55.0).
+- **AI**: OpenAI Structured Outputs with `zodResponseFormat`.
+- **Fridge Expansion**: Added optional `amount` and `unit` to fridge items. Implemented inline editing.
 
 ### Todos
 

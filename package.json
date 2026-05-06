@@ -1,5 +1,7 @@
 {
   "name": "ingredio",
+  "version": "1.0.0",
+  "description": "Smart Fridge & AI Recipe Generator",
   "private": true,
   "type": "module",
   "workspaces": [
@@ -7,11 +9,15 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "npm run dev --workspaces --if-present",
-    "build": "npm run build --workspaces --if-present",
-    "test": "npm test --workspaces --if-present"
+    "dev": "docker compose up",
+    "test": "npm test --workspaces"
   },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
   "devDependencies": {
-    "typescript": "^5.0.0"
+    "ts-node": "^10.9.2",
+    "tsx": "^4.21.0",
+    "typescript": "^6.0.3"
   }
 }

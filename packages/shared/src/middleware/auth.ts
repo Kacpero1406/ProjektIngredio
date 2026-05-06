@@ -1,29 +1,18 @@
-import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 
-export interface AuthRequest extends Request {
-  user?: {
-    userId: string;
-    email: string;
-  };
-}
+export const authMiddleware = (secret: string) => (req: any, res: any, next: any) => {
+  const authHeader = req.headers.authorization;
+  const token = authHeader && authHeader.split(' ')[1];
 
-export const authMiddleware = (secret: string) => {
-  return (req: AuthRequest, res: Response, next: NextFunction) => {
-    const authHeader = req.headers.authorization;
+  if (!token) {
+    return res.status(401).json({ error: 'Brak tokena autoryzacyjnego' });
+  }
 
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      return res.status(401).json({ message: 'Brak tokenu autoryzacji' });
-    }
-
-    const token = authHeader.split(' ')[1];
-
-    try {
-      const decoded = jwt.verify(token, secret) as { userId: string; email: string };
-      req.user = decoded;
-      next();
-    } catch (error) {
-      return res.status(401).json({ message: 'Nieprawidłowy lub wygasły token' });
-    }
-  };
+  try {
+    const decoded = jwt.verify(token, secret);
+    req.user = decoded;
+    next();
+  } catch (err) {
+    return res.status(401).json({ error: 'Nieprawidłowy lub wygasły token' });
+  }
 };
