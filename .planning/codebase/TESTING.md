@@ -5,24 +5,24 @@
 ## Test Framework
 
 **Runner:**
-- Vitest (`describe`, `it`, `expect`, `vi`)
-- Config: Implied via Vite/Vitest defaults (no standalone config files discovered, potentially runs via standard package.json scripts or `vite.config.ts`).
+- **Vitest** (Version ^4.1.5)
+- Config: Default configuration (no specific `vitest.config.ts` detected, uses `package.json` scripts).
 
 **Assertion Library:**
-- Built-in Vitest assertions (Chai/Jest-compatible).
+- Vitest's built-in assertions (Chai/Jest compatible).
 
 **Run Commands:**
 ```bash
-npm test              # Presumed standard run script
+npm test              # Run all tests across workspaces (defined in root package.json)
 ```
 
 ## Test File Organization
 
 **Location:**
-- Co-located with implementation files (e.g., `services/recipe-service/src/services/openai.test.ts` lives next to `openai.ts`).
+- **Co-located:** Test files live alongside the implementation (e.g., `services/recipe-service/src/services/openai.test.ts` is in the same directory as `openai.ts`).
 
 **Naming:**
-- Uses the `.test.ts` suffix (no `.spec.ts` files were detected).
+- Pattern: `[filename].test.ts` (e.g., `openai.test.ts`).
 
 ## Test Structure
 
@@ -30,68 +30,75 @@ npm test              # Presumed standard run script
 ```typescript
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-describe('OpenAIService', () => {
+describe('ComponentNameOrService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it('powinien wywołać OpenAI z poprawnymi parametrami', async () => {
-    // test body
+  it('powinien [oczekiwane zachowanie] w języku polskim', async () => {
+    // Arrange
+    // Act
+    // Assert
   });
 });
 ```
 
 **Patterns:**
-- **Setup:** `beforeEach` is used to clear mocks (`vi.clearAllMocks()`).
-- **Naming:** Test case descriptions (`it` blocks) are written strictly in Polish (e.g., `'powinien rzucić błąd gdy AI nie zwróci danych'`).
-- **Assertions:** Makes heavy use of deep matchers like `expect.objectContaining()` and `expect.arrayContaining()`.
+- **Setup:** `beforeEach` is used to reset state or clear mocks.
+- **Naming:** Test descriptions (`it` blocks) are written in **Polish** (e.g., `'powinien rzucić błąd gdy AI nie zwróci danych'`).
+- **Deep Matchers:** Heavy use of `expect.objectContaining()` and `expect.arrayContaining()` for validating complex objects.
 
 ## Mocking
 
-**Framework:** Vitest (`vi`)
+**Framework:** **Vitest (`vi`)**
 
 **Patterns:**
+- **Hoisted Mocks:** Used to define mock variables that are accessible within `vi.mock()` calls.
 ```typescript
 const { mockParse } = vi.hoisted(() => ({
   mockParse: vi.fn()
 }));
 
-// External library mocking
 vi.mock('openai', () => {
   return {
     default: class {
-      beta = {
-        chat: {
-          completions: {
-            parse: mockParse
-          }
-        }
-      };
+      beta = { chat: { completions: { parse: mockParse } } };
     }
   };
 });
-
-vi.mock('openai/helpers/zod', () => ({
-  zodResponseFormat: vi.fn()
-}));
 ```
 
 **What to Mock:**
-- External SDKs and APIs (like `openai`).
-- Implementation dependencies that shouldn't make network calls during test suites.
-- `vi.hoisted()` is leveraged to move mock variables above module imports, preventing reference errors.
+- **External Services:** OpenAI API, Database connections.
+- **Complex Helpers:** `openai/helpers/zod`.
+
+## Fixtures and Factories
+
+**Test Data:**
+- Currently defined inline within test files (e.g., `const ingredients = ['pomidor', 'bazylia'];`).
+
+**Location:**
+- Inline (no dedicated fixtures directory detected).
+
+## Test Types
+
+**Unit Tests:**
+- Focus on individual services and business logic (e.g., `openai.test.ts`).
+
+**Integration Tests:**
+- Not explicitly separated, but service tests that mock external APIs can be considered unit-integration.
+
+**E2E Tests:**
+- Not detected in the current codebase.
 
 ## Common Patterns
 
 **Async Testing:**
-- Functions are awaited, and responses are checked directly or via mock spy validations:
-```typescript
-await generateRecipeFromIngredients(ingredients);
-expect(mockParse).toHaveBeenCalledWith(expect.objectContaining({ ... }));
-```
+- Use `async/await` in test blocks.
+- Assertions on called mocks after awaiting the operation.
 
 **Error Testing:**
-- Promises are asserted for rejection using Vitest's `.rejects.toThrow()` pattern:
+- Use `.rejects.toThrow()` to verify that specific error messages are thrown.
 ```typescript
 await expect(generateRecipeFromIngredients(['test']))
   .rejects.toThrow('AI nie zwróciło poprawnego przepisu.');

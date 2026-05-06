@@ -5,63 +5,64 @@
 ## APIs & External Services
 
 **AI Services:**
-- OpenAI - Used for generating recipes based on available ingredients
-  - SDK/Client: `openai` package
+- OpenAI - Used for smart recipe generation and potential food image analysis.
+  - SDK/Client: `openai` ^4.55.0
   - Auth: `OPENAI_API_KEY`
 
 ## Data Storage
 
 **Databases:**
-- MongoDB
+- MongoDB (Running via Docker)
   - Connection: `MONGO_URI`
-  - Client: Mongoose ORM
+  - Client: `mongoose` ^8.0.0
 
 **File Storage:**
-- Local filesystem only
+- Local filesystem (via `multer`) - Used in `recipe-service` for temporary upload handling.
 
 **Caching:**
-- None
+- None detected.
 
 ## Authentication & Identity
 
 **Auth Provider:**
-- Custom
-  - Implementation: Built-in solution using `jsonwebtoken` for issuing JWTs and `bcryptjs` for hashing passwords. User accounts are stored in MongoDB. Handled by `auth-service` and verified via `@ingredio/shared` middleware.
+- Custom JWT Implementation
+  - Implementation: `jsonwebtoken` and `bcryptjs` for password hashing.
+  - Shared logic: `@ingredio/shared` contains JWT verification logic.
 
 ## Monitoring & Observability
 
 **Error Tracking:**
-- None
+- None detected.
 
 **Logs:**
-- Basic console logging
+- Console logging (standard in Express services).
 
 ## CI/CD & Deployment
 
 **Hosting:**
-- Docker-based multi-container hosting
+- Docker-ready infrastructure (based on `docker-compose.yml`).
 
 **CI Pipeline:**
-- None detected
+- None detected in root.
 
 ## Environment Configuration
 
 **Required env vars:**
-- `MONGO_URI`
-- `JWT_SECRET`
-- `OPENAI_API_KEY`
-- `PORT_AUTH`, `PORT_FRIDGE`, `PORT_RECIPE`
+- `JWT_SECRET`: Secret key for token signing.
+- `MONGO_URI`: MongoDB connection string.
+- `OPENAI_API_KEY`: API key for OpenAI services.
+- `PORT_AUTH`, `PORT_FRIDGE`, `PORT_RECIPE`: Service ports.
 
 **Secrets location:**
-- `.env` files for local environments, passed into containers via `docker-compose.yml`
+- `.env` file (local development).
 
 ## Webhooks & Callbacks
 
 **Incoming:**
-- None
+- None detected.
 
 **Outgoing:**
-- None
+- Requests to OpenAI API.
 
 ---
 

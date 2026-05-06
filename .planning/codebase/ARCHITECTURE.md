@@ -1,157 +1,113 @@
-<!-- refreshed: 2026-05-06 -->
 # Architecture
 
 **Analysis Date:** 2026-05-06
 
-## System Overview
-
-```text
-┌─────────────────────────────────────────────────────────────┐
-│                       Frontend (Vite/React)                 │
-│         `services/frontend/src/App.tsx`                     │
-└────────┬─────────┴────────┬─────────┴──────────┬────────────┘
-         │ (HTTP)           │ (HTTP)             │ (HTTP)
-         ▼                  ▼                    ▼
-┌──────────────────┬──────────────────┬───────────────────────┐
-│ Auth Service     │ Fridge Service   │ Recipe Service        │
-│`services/auth-*` │`services/fridge*`│`services/recipe-*`    │
-└────────┬─────────┴────────┬─────────┴──────────┬────────────┘
-         │                  │                    │
-         ▼                  ▼                    ▼
-┌─────────────────────────────────────────────────────────────┐
-│                    MongoDB (Shared Database)                │
-│             `mongodb://mongodb:27017/ingredio`              │
-└─────────────────────────────────────────────────────────────┘
-```
-
-*Note: All backend services and frontend share typing and validation logic via a local `@ingredio/shared` package.*
-
-## Component Responsibilities
-
-| Component | Responsibility | File |
-|-----------|----------------|------|
-| **Frontend** | Client application. Handles routing, auth state, and UI. | `services/frontend/src/App.tsx` |
-| **Auth Service** | JWT authentication, user registration, login. | `services/auth-service/src/index.ts` |
-| **Fridge Service** | Managing users' virtual fridge inventory, ingredient auto-complete. | `services/fridge-service/src/index.ts` |
-| **Recipe Service** | AI recipe generation (via OpenAI), managing saved favorite recipes. | `services/recipe-service/src/index.ts` |
-| **Shared Package** | Centralized Zod validation schemas, interfaces, shared auth middleware. | `packages/shared/src/index.ts` |
-
 ## Pattern Overview
 
-**Overall:** Microservices Monorepo (NPM Workspaces)
+**Overall:** Microservices with Shared Package (Monorepo-lite)
 
 **Key Characteristics:**
-- **Monorepo:** Managed via npm workspaces in a single repository.
-- **Microservices:** Backend is divided into domain-specific REST APIs (Auth, Fridge, Recipe) running on separate ports in Docker.
-- **Shared Library:** Uses a local package (`@ingredio/shared`) to enforce consistent schemas across all services and frontend.
-- **Shared Database:** Services connect directly to the same MongoDB instance instead of maintaining separate isolated datastores.
+- **Service-Oriented:** Functionality split into domain-specific services (`auth`, `fridge`, `recipe`).
+- **Shared Contracts:** Common schemas and middleware shared via `packages/shared`.
+- **Stateless Services:** JWT-based authentication allows services to be stateless (except for DB connection).
+- **Frontend Gateway:** Vite dev server acts as a proxy/gateway during development to route traffic to appropriate services.
 
 ## Layers
 
-**Frontend Presentation Layer:**
-- Purpose: UI Components, layout, and page views.
-- Location: `services/frontend/src/components/`, `services/frontend/src/pages/`
-- Contains: React TSX components.
+**Frontend (Presentation):**
+- Purpose: User interface and client-side logic.
+- Location: `services/frontend`
+- Contains: React components, pages, context providers, and API client services.
+- Depends on: All backend services (via proxy).
+- Used by: End users.
 
-**Frontend State & API Layer:**
-- Purpose: Context management and HTTP client logic.
-- Location: `services/frontend/src/context/`, `services/frontend/src/services/`
-- Contains: Axios instance setup, interceptors, Context API.
-- Depends on: Axios, React Context.
+**API Layer (Services):**
+- Purpose: Domain logic and RESTful endpoints.
+- Location: `services/auth-service`, `services/fridge-service`, `services/recipe-service`
+- Contains: Express routes, business logic, and external integrations (OpenAI).
+- Depends on: `packages/shared`, MongoDB, External APIs.
+- Used by: Frontend.
 
-**Backend API Routing Layer:**
-- Purpose: Express controllers handling HTTP requests and responses.
-- Location: `services/*/src/routes/`
-- Contains: Express Routers.
-- Depends on: Shared schemas, Mongoose models, external services (OpenAI).
-
-**Backend Data/Model Layer:**
-- Purpose: Data schemas and database interaction.
-- Location: `services/*/src/models/`
+**Data Layer (Persistence):**
+- Purpose: Permanent storage of user data, fridge items, and recipes.
+- Location: MongoDB (infrastructure) + `src/models` in each service.
 - Contains: Mongoose schemas and models.
-- Used by: Route controllers.
+- Depends on: MongoDB.
+- Used by: API Services.
+
+**Shared Layer (Utilities & Contracts):**
+- Purpose: Enforce consistency across services and frontend.
+- Location: `packages/shared`
+- Contains: Zod schemas, TypeScript interfaces, and shared Express middleware.
+- Depends on: `jsonwebtoken`, `zod`.
+- Used by: All backend services, potentially frontend (types).
 
 ## Data Flow
 
-### Primary Request Path (Adding Fridge Item)
+**Standard API Request:**
 
-1. **User Interaction:** User types ingredient and submits in UI (`services/frontend/src/pages/Fridge.tsx`).
-2. **API Call:** Frontend service method `addFridgeItem` is called, utilizing intercepted Axios instance (`services/frontend/src/services/fridge.service.ts`).
-3. **Gateway/Routing:** Request hits Fridge Service endpoint `POST /api/fridge` (`services/fridge-service/src/routes/fridge.ts`).
-4. **Validation:** Request body is validated against `AddIngredientSchema` from `@ingredio/shared`.
-5. **Database Operation:** Express route checks for duplicates and saves the new `FridgeItem` via Mongoose.
-6. **Response:** 201 Created is returned, frontend updates its state.
+1. Frontend initiates a request via `services/frontend/src/services/api.ts` (Axios).
+2. Vite Proxy (`services/frontend/vite.config.ts`) routes the request based on prefix (e.g., `/api/auth` -> `auth-service:3001`).
+3. Service entry point (`services/*/src/index.ts`) receives the request.
+4. `authMiddleware` (from `@ingredio/shared`) validates the JWT from headers.
+5. Domain-specific route (`src/routes/*`) processes the request using Mongoose models.
+6. Response is returned through the stack to the React component.
 
-### AI Recipe Generation Flow
+**AI Recipe Generation:**
 
-1. **Client Request:** Frontend sends list of ingredients to Recipe Service (`services/recipe-service/src/routes/recipes.ts`).
-2. **Rate Limiting:** Request passes through `express-rate-limit` middleware.
-3. **External API Call:** Route delegates to `generateRecipeFromIngredients` which makes an OpenAI API call (`services/recipe-service/src/services/openai.ts`).
-4. **Processing:** Response is parsed from OpenAI into a structured recipe format.
-5. **Return to Client:** JSON recipe is returned directly to the frontend without storing in MongoDB initially.
+1. User selects ingredients in the Fridge page.
+2. Frontend calls `recipe-service` with ingredient list.
+3. `recipe-service` calls `services/recipe-service/src/services/openai.ts`.
+4. OpenAI returns a structured recipe.
+5. `recipe-service` returns the recipe to the frontend for display.
 
 **State Management:**
-- Frontend utilizes React Context (`AuthContext`) for global auth state. Local state (`useState`, `useEffect`) is used heavily in Page components for data fetching.
+- **Server State:** Handled by MongoDB and fetched as needed.
+- **Auth State:** Managed via `services/frontend/src/context/AuthContext.tsx` and persisted in `localStorage`.
+- **UI State:** Handled by React `useState` and `useMemo` within components.
 
 ## Key Abstractions
 
-**Shared Zod Schemas:**
-- Purpose: Single source of truth for request and data validation schemas.
-- Examples: `packages/shared/src/schemas/fridge.ts`
-- Pattern: Schema validation shared across frontend UI and backend routes.
-
-**Axios Interceptor:**
-- Purpose: Automatically attaches JWT Bearer tokens to all API requests and handles 401 unauthenticated fallbacks.
-- Examples: `services/frontend/src/services/api.ts`
-
-**Shared Auth Middleware:**
-- Purpose: Verifies JWT token and populates `req.user`.
+**Auth Middleware:**
+- Purpose: Standardized JWT verification across all services.
 - Examples: `packages/shared/src/middleware/auth.ts`
+- Pattern: Higher-order function returning Express middleware.
+
+**Shared Schemas:**
+- Purpose: Single source of truth for data validation.
+- Examples: `packages/shared/src/schemas/auth.ts`, `packages/shared/src/schemas/fridge.ts`
+- Pattern: Zod schemas for runtime validation and TS type inference.
+
+**Service Clients:**
+- Purpose: Abstracting API calls on the frontend.
+- Examples: `services/frontend/src/services/fridge.service.ts`
+- Pattern: Singleton objects with async methods.
 
 ## Entry Points
 
-**Frontend Application:**
+**Frontend Entry:**
 - Location: `services/frontend/src/main.tsx`
-- Triggers: Browser load.
-- Responsibilities: Initializes React, routing, and context providers.
+- Triggers: Browser page load.
+- Responsibilities: Mount React app, provide Context.
 
-**Microservice Servers (x3):**
-- Location: `services/*/src/index.ts`
-- Triggers: Node start command / Docker Compose.
-- Responsibilities: Bootstraps Express application, registers shared middleware, sets up routes, connects to MongoDB.
-
-## Architectural Constraints
-
-- **Shared Database:** While deployed as microservices, they all communicate with a single monolithic MongoDB instance (`ingredio-db`). They don't enforce strict data boundaries (e.g. Fridge and Recipe could theoretically import each other's models, though they are currently physically separated in folders).
-- **Synchronous HTTP Communication:** Frontend acts as the API gateway. There is no message broker (e.g., RabbitMQ, Redis) for inter-service communication.
-- **Global state:** Frontend relies heavily on `localStorage` for token persistence.
-
-## Anti-Patterns
-
-### Monolithic Database for Microservices
-**What happens:** Auth, Fridge, and Recipe services all connect to the exact same MongoDB database via the same URI.
-**Why it's wrong:** It couples the microservices at the database level. If a schema changes, it could impact multiple services, negating the decoupling benefits of microservices.
-**Do this instead:** Each service should have its own logical database (e.g., `mongodb://mongodb:27017/ingredio_auth`, `.../ingredio_fridge`).
-
-### Route-Level Business Logic
-**What happens:** Express routes contain heavy business logic, direct Mongoose queries, and validation handling inside the route handlers (`services/fridge-service/src/routes/fridge.ts`).
-**Why it's wrong:** Makes testing business logic difficult without spinning up Express and mocking HTTP requests.
-**Do this instead:** Extract logic into separate Service classes or functions (e.g., `FridgeService.addItem()`), keeping routes responsible only for HTTP translation.
+**Service Entry Points:**
+- Location: `services/auth-service/src/index.ts`, `services/fridge-service/src/index.ts`, `services/recipe-service/src/index.ts`
+- Triggers: Docker container start / Process execution.
+- Responsibilities: Connect to DB, configure middleware, mount routes, start HTTP server.
 
 ## Error Handling
 
-**Strategy:** Try-Catch blocks in Express route handlers.
+**Strategy:** Fail-fast with descriptive error messages and consistent HTTP status codes.
 
 **Patterns:**
-- **Zod Validation Handling:** Backend routes explicitly check for `ZodError` and return 400 Bad Request with error details.
-- **Standardized Error Responses:** Fallback to generic 500 status with JSON `{ message: 'Błąd serwera' }`.
-- **Frontend Interceptor:** Axios automatically handles 401 responses by triggering a logout and redirecting to the login page.
+- **Backend:** `try-catch` blocks in routes returning JSON errors `{ error: string }`.
+- **Frontend:** Axios interceptors in `services/frontend/src/services/api.ts` handle `401 Unauthorized` globally by logging out the user.
 
 ## Cross-Cutting Concerns
 
-**Logging:** Uses standard `console.log` and `console.error` in backend controllers.
-**Validation:** `@ingredio/shared` Zod schemas applied universally on frontend forms and backend endpoints.
-**Authentication:** JWT stored in `localStorage` on the frontend, verified by a shared Express middleware across protected backend routes.
+**Logging:** Standard `console.log` and `console.error` (to be improved).
+**Validation:** Zod schemas in `packages/shared`.
+**Authentication:** JWT-based, verified via shared middleware.
 
 ---
 

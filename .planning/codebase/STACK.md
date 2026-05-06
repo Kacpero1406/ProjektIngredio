@@ -5,66 +5,68 @@
 ## Languages
 
 **Primary:**
-- TypeScript 6.0.3 - Used universally across frontend, backend services, and shared packages
+- TypeScript ^6.0.3 - Used throughout the codebase (frontend, backend services, and shared packages).
 
 **Secondary:**
-- HTML/CSS - Used for frontend structure and styling
+- JavaScript (ES Modules) - Used in configuration files like `eslint.config.js`.
 
 ## Runtime
 
 **Environment:**
-- Node.js (v24 based on `@types/node`)
+- Node.js - Backend services runtime environment.
 
 **Package Manager:**
-- npm (based on `package-lock.json`)
-- Lockfile: present
+- npm - Version not specified but uses `workspaces` feature.
+- Lockfile: `package-lock.json` present.
 
 ## Frameworks
 
 **Core:**
-- React 19.2.5 - Frontend UI library
-- Express 5.2.1 - Backend service framework
+- React ^19.2.5 - Frontend library.
+- Express ^5.2.1 - Backend framework for all microservices.
+- Vite ^8.0.10 - Frontend build tool and dev server.
 
 **Testing:**
-- Vitest 4.1.5 - Testing framework (used in `recipe-service`)
+- Vitest ^4.1.5 - Used in `recipe-service`.
+- npm test - Configured as workspace-wide test runner.
 
 **Build/Dev:**
-- Vite 8.0.10 - Frontend build tool and dev server
-- tsx 4.21.0 - TypeScript execution in development
-- Nodemon 3.1.0 - Backend development auto-reloader
-- Docker Compose - Local multi-container orchestration
+- Docker & Docker Compose - Orchestration for development and deployment.
+- tsx ^4.21.0 - Used for running TypeScript directly in development.
+- nodemon ^3.1.0 - Process manager for development with hot-reloading.
 
 ## Key Dependencies
 
 **Critical:**
-- Mongoose 8.0.0 - MongoDB object modeling for backend services
-- TailwindCSS 4.2.4 - Utility-first CSS framework for frontend
-- React Router DOM 7.14.2 - Frontend routing
+- `mongoose` ^8.0.0 - ODM for MongoDB interactions.
+- `openai` ^4.55.0 - Integration with OpenAI for recipe generation.
+- `zod` ^3.23.0 - Schema validation used in shared packages and frontend.
 
 **Infrastructure:**
-- OpenAI 4.55.0 - AI integration for recipe generation
-- jsonwebtoken 9.0.0 - JWT based authentication
-- bcryptjs 2.4.3 - Password hashing
+- `mongodb` 8.0 - Database image used in `docker-compose.yml`.
+- `cors` ^2.8.5 - Cross-origin resource sharing middleware.
+- `dotenv` ^16.4.5 - Environment variable management.
 
 ## Configuration
 
 **Environment:**
-- Environment variables configured via `.env` files and `docker-compose.yml`
-- Key configs required: `MONGO_URI`, `JWT_SECRET`, `OPENAI_API_KEY`, service URLs/ports
+- Configured via `.env` file (see `.env.example`).
+- `JWT_SECRET`, `MONGO_URI`, `OPENAI_API_KEY` are mandatory.
 
 **Build:**
-- `tsconfig.json`, `tsconfig.app.json`, `tsconfig.node.json` - TypeScript configuration
-- `vite.config.ts` - Frontend build configuration
-- `eslint.config.js` - Linting configuration
+- `tsconfig.json` - TypeScript configuration (found in services/frontend).
+- `vite.config.ts` - Vite configuration in `services/frontend`.
+- `docker-compose.yml` - Root orchestration config.
 
 ## Platform Requirements
 
 **Development:**
-- Docker and Docker Compose (primary development method via `docker compose up`)
-- Node.js & npm (for package management and local builds)
+- Docker and Docker Compose.
+- Node.js environment.
 
 **Production:**
-- Docker-compatible hosting environment (services containerized with Dockerfiles)
+- Docker-compatible hosting environment.
+- MongoDB instance.
 
 ---
 
