@@ -1,104 +1,93 @@
 # Codebase Structure
 
-**Analysis Date:** 2025-05-05
+**Analysis Date:** 2026-05-06
 
 ## Directory Layout
 
 ```
 ingredio/
-├── services/           # Microservices
-│   ├── auth-service/   # Authentication & User Management
-│   ├── fridge-service/ # Inventory & Ingredient Management
-│   └── recipe-service/ # AI Recipe Generation
-├── packages/           # Shared logic and libraries
-│   └── shared/         # Common schemas, middleware, and types
-├── .planning/          # GSD planning and documentation
-├── docker-compose.yml  # Orchestration for local development
-├── package.json        # Root package.json defining workspaces
-└── .env.example        # Template for environment variables
+├── .planning/                  # Project planning, tracking and design docs
+├── packages/                   # Shared libraries/packages in the monorepo
+│   └── shared/                 # Zod schemas, interfaces, shared Express middlewares
+├── services/                   # Backend microservices and frontend app
+│   ├── auth-service/           # User authentication microservice (Express)
+│   ├── fridge-service/         # Inventory management microservice (Express)
+│   ├── frontend/               # User interface (Vite/React)
+│   └── recipe-service/         # AI generation microservice (Express)
+├── docker-compose.yml          # Container orchestration for local dev
+└── package.json                # Root workspace configuration
 ```
 
 ## Directory Purposes
 
-**services/:**
-- Purpose: Contains individual backend services, each running as a separate process/container.
-- Contains: Express.js applications.
-- Key files: `Dockerfile` in each subdirectory.
+**`packages/shared`:**
+- Purpose: Code reused across multiple microservices and the frontend.
+- Contains: Typescript schemas (Zod), shared Express middlewares.
+- Key files: `packages/shared/src/index.ts`, `packages/shared/src/schemas/recipe.ts`
 
-**packages/shared/:**
-- Purpose: Shared code used by multiple services to maintain consistency and reduce duplication.
-- Contains: Zod schemas, Express middleware, shared TypeScript types.
-- Key files: `src/index.ts` (exports), `src/schemas/`, `src/middleware/`.
+**`services/frontend`:**
+- Purpose: The main client-facing web application.
+- Contains: React components, pages, context, and service wrappers (Axios).
+- Key files: `services/frontend/src/App.tsx`, `services/frontend/src/main.tsx`
 
-**services/*/src/routes/:**
-- Purpose: API endpoint definitions.
-- Contains: Express Routers.
-- Key files: `auth.ts`, `fridge.ts`.
-
-**services/*/src/models/:**
-- Purpose: Database schema and model definitions.
-- Contains: Mongoose schemas.
-- Key files: `User.ts`, `FridgeItem.ts`.
-
-**services/*/src/services/:**
-- Purpose: Internal business logic separated from route handlers.
-- Contains: Helper functions and algorithms.
-- Key files: `autocomplete.ts`.
+**`services/*-service` (Backend Services):**
+- Purpose: API endpoints for specific domains (auth, fridge, recipe).
+- Contains: Express routes, Mongoose models, and service logic.
+- Key files: `services/*/src/index.ts`, `services/*/src/routes/*.ts`
 
 ## Key File Locations
 
 **Entry Points:**
-- `services/auth-service/src/index.ts`: Entry for Auth service.
-- `services/fridge-service/src/index.ts`: Entry for Fridge service.
-- `services/recipe-service/src/index.ts`: Entry for Recipe service.
+- `services/frontend/src/main.tsx`: React frontend entry point.
+- `services/auth-service/src/index.ts`: Auth API server entry point.
+- `services/fridge-service/src/index.ts`: Fridge API server entry point.
+- `services/recipe-service/src/index.ts`: Recipe API server entry point.
 
 **Configuration:**
-- `docker-compose.yml`: Defines the local development environment (containers, networks, volumes).
-- `package.json`: Manages monorepo workspaces and shared scripts.
-- `.env`: (Ignored) Contains sensitive secrets like `JWT_SECRET` and `OPENAI_API_KEY`.
+- `package.json` (Root): Defines NPM workspaces configuration.
+- `docker-compose.yml`: Defines networking, ports, and environment variables for all services.
+- `services/frontend/vite.config.ts`: Vite bundler configuration.
 
 **Core Logic:**
-- `services/fridge-service/src/services/autocomplete.ts`: Ingredient search logic.
-- `packages/shared/src/middleware/auth.ts`: Centralized JWT verification logic.
+- `services/recipe-service/src/services/openai.ts`: Core AI integration logic for recipe generation.
+- `services/fridge-service/src/routes/fridge.ts`: Core virtual fridge inventory API logic.
 
 **Testing:**
-- (TBD) Tests are expected to be co-located or in `__tests__` directories within each package/service.
+- `services/recipe-service/src/services/openai.test.ts`: Example of testing service logic.
 
 ## Naming Conventions
 
 **Files:**
-- Source files: `camelCase.ts` (e.g., `authMiddleware.ts`).
-- Models: `PascalCase.ts` (e.g., `FridgeItem.ts`).
-- Routes: `kebab-case.ts` or `camelCase.ts` (e.g., `fridge.ts`).
+- PascalCase: React components, Pages, Mongoose models (e.g., `ProtectedRoute.tsx`, `FridgeItem.ts`).
+- camelCase: Express routes, context providers, service wrappers, test files (e.g., `api.ts`, `auth.service.ts`).
 
 **Directories:**
-- Package/Service names: `kebab-case` (e.g., `auth-service`, `recipe-service`).
+- kebab-case: Top-level service directories (e.g., `auth-service`, `recipe-service`).
+- camelCase or flat case: Subdirectories inside `src/` (e.g., `components`, `models`, `routes`).
 
 ## Where to Add New Code
 
-**New Microservice:**
-- Create new directory in `services/`.
-- Add `package.json` with name `@ingredio/<name>`.
-- Add `Dockerfile`.
-- Register in root `docker-compose.yml`.
+**New Feature (End-to-End):**
+- Shared Schema: `packages/shared/src/schemas/newFeature.ts`
+- Backend Route: `services/[domain]-service/src/routes/newFeature.ts`
+- Backend Model: `services/[domain]-service/src/models/NewFeature.ts`
+- Frontend API Client: `services/frontend/src/services/newFeature.service.ts`
+- Frontend UI: `services/frontend/src/pages/NewFeature.tsx`
 
-**New Shared Logic:**
-- Add to `packages/shared/src/`.
-- Export from `packages/shared/src/index.ts`.
+**New Component/Module (Frontend):**
+- Implementation: `services/frontend/src/components/MyComponent.tsx`
+- Reusable logic: `services/frontend/src/hooks/useMyHook.ts` (if hooks folder created)
 
-**New API Endpoint:**
-- Implementation: Add to appropriate service in `src/routes/`.
-- Validation: Add Zod schema to `packages/shared/src/schemas/`.
-
-**New Data Model:**
-- Implementation: Add to `src/models/` in the relevant service.
+**Utilities:**
+- Shared across backend/frontend: `packages/shared/src/utils/`
 
 ## Special Directories
 
-**services/fridge-service/data/:**
-- Purpose: Static data for ingredient search.
-- Contains: `ingredients.json`.
+**`packages/shared/dist/` (Implicit post-build):**
+- Purpose: Compiled Javascript and TypeScript declarations for the shared package.
+- Generated: Yes (during workspace build).
+- Committed: No
 
 ---
 
-*Structure analysis: 2025-05-05*
+*Structure analysis: 2026-05-06*

@@ -1,81 +1,68 @@
 # External Integrations
 
-**Analysis Date:** 2026-05-05
+**Analysis Date:** 2026-05-06
 
 ## APIs & External Services
 
-**Artificial Intelligence:**
-- OpenAI - Used for smart recipe generation.
+**AI Services:**
+- OpenAI - Used for generating recipes based on available ingredients
   - SDK/Client: `openai` package
-  - Auth: `OPENAI_API_KEY` env var
+  - Auth: `OPENAI_API_KEY`
 
 ## Data Storage
 
 **Databases:**
-- MongoDB (v8.0)
-  - Connection: `MONGO_URI` (defaults to `mongodb://mongodb:27017/ingredio`)
-  - Client: Mongoose ODM
+- MongoDB
+  - Connection: `MONGO_URI`
+  - Client: Mongoose ORM
 
 **File Storage:**
-- Local filesystem only (used for `services/fridge-service/data/ingredients.json`).
+- Local filesystem only
 
 **Caching:**
-- None detected.
+- None
 
 ## Authentication & Identity
 
 **Auth Provider:**
-- Custom Implementation
-  - Implementation: JWT-based authentication. `auth-service` issues tokens; other services verify them using shared middleware in `packages/shared/src/middleware/auth.ts`.
-  - Secret: `JWT_SECRET` env var.
-
-## Internal Service Boundaries
-
-**Service Discovery:**
-- Defined via `docker-compose.yml` service names (`mongodb`, `auth-service`, etc.).
-
-**Inter-Service Communication:**
-- Primarily REST/HTTP.
-- `auth-service`: Port 3001
-- `fridge-service`: Port 3002
-- `recipe-service`: Port 3003
+- Custom
+  - Implementation: Built-in solution using `jsonwebtoken` for issuing JWTs and `bcryptjs` for hashing passwords. User accounts are stored in MongoDB. Handled by `auth-service` and verified via `@ingredio/shared` middleware.
 
 ## Monitoring & Observability
 
 **Error Tracking:**
-- None detected (standard Express error handling).
+- None
 
 **Logs:**
-- Console logging (standard output).
+- Basic console logging
 
 ## CI/CD & Deployment
 
 **Hosting:**
-- Docker-ready infrastructure (e.g., VPS, AWS ECS, GCP Cloud Run).
+- Docker-based multi-container hosting
 
 **CI Pipeline:**
-- None detected.
+- None detected
 
 ## Environment Configuration
 
 **Required env vars:**
-- `JWT_SECRET`: Critical for token signing and verification.
-- `MONGO_URI`: Required for database connectivity.
-- `OPENAI_API_KEY`: Required for recipe generation in `recipe-service`.
-- `PORT_AUTH`, `PORT_FRIDGE`, `PORT_RECIPE`: Port configurations for individual services.
+- `MONGO_URI`
+- `JWT_SECRET`
+- `OPENAI_API_KEY`
+- `PORT_AUTH`, `PORT_FRIDGE`, `PORT_RECIPE`
 
 **Secrets location:**
-- `.env` file (local development).
-- Environment variables in `docker-compose.yml`.
+- `.env` files for local environments, passed into containers via `docker-compose.yml`
 
 ## Webhooks & Callbacks
 
 **Incoming:**
-- None detected.
+- None
 
 **Outgoing:**
-- None detected.
+- None
 
 ---
 
-*Integration audit: 2026-05-05*
+*Integration audit: 2026-05-06*

@@ -1,106 +1,102 @@
 # Testing Patterns
 
-**Analysis Date:** 2026-05-05
+**Analysis Date:** 2026-05-06
 
 ## Test Framework
 
 **Runner:**
-- Not detected. No testing framework (Jest, Vitest, Mocha, etc.) is currently configured in the project.
+- Vitest (`describe`, `it`, `expect`, `vi`)
+- Config: Implied via Vite/Vitest defaults (no standalone config files discovered, potentially runs via standard package.json scripts or `vite.config.ts`).
 
 **Assertion Library:**
-- Not detected.
+- Built-in Vitest assertions (Chai/Jest-compatible).
 
 **Run Commands:**
 ```bash
-npm test               # Runs 'npm test --workspaces' from root, currently results in no-op as workspaces lack test scripts.
+npm test              # Presumed standard run script
 ```
 
 ## Test File Organization
 
 **Location:**
-- No test files currently exist in the source code (checked for `*.test.ts`, `*.spec.ts`).
+- Co-located with implementation files (e.g., `services/recipe-service/src/services/openai.test.ts` lives next to `openai.ts`).
 
 **Naming:**
-- N/A
-
-**Structure:**
-```
-[No tests currently implemented]
-```
+- Uses the `.test.ts` suffix (no `.spec.ts` files were detected).
 
 ## Test Structure
 
 **Suite Organization:**
 ```typescript
-// No patterns detected yet.
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+describe('OpenAIService', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('powinien wywołać OpenAI z poprawnymi parametrami', async () => {
+    // test body
+  });
+});
 ```
 
 **Patterns:**
-- No automated testing patterns detected.
-- Manual testing is implied by the presence of a `/health` endpoint in services.
+- **Setup:** `beforeEach` is used to clear mocks (`vi.clearAllMocks()`).
+- **Naming:** Test case descriptions (`it` blocks) are written strictly in Polish (e.g., `'powinien rzucić błąd gdy AI nie zwróci danych'`).
+- **Assertions:** Makes heavy use of deep matchers like `expect.objectContaining()` and `expect.arrayContaining()`.
 
 ## Mocking
 
-**Framework:** Not detected.
+**Framework:** Vitest (`vi`)
 
 **Patterns:**
 ```typescript
-// No mocking patterns detected.
+const { mockParse } = vi.hoisted(() => ({
+  mockParse: vi.fn()
+}));
+
+// External library mocking
+vi.mock('openai', () => {
+  return {
+    default: class {
+      beta = {
+        chat: {
+          completions: {
+            parse: mockParse
+          }
+        }
+      };
+    }
+  };
+});
+
+vi.mock('openai/helpers/zod', () => ({
+  zodResponseFormat: vi.fn()
+}));
 ```
 
 **What to Mock:**
-- N/A
-
-**What NOT to Mock:**
-- N/A
-
-## Fixtures and Factories
-
-**Test Data:**
-```typescript
-// A local JSON file is used as a data source for ingredient autocomplete:
-// services/fridge-service/data/ingredients.json
-```
-
-**Location:**
-- `services/fridge-service/data/`
-
-## Coverage
-
-**Requirements:** None enforced.
-
-**View Coverage:**
-```bash
-# No coverage tool configured.
-```
-
-## Test Types
-
-**Unit Tests:**
-- None detected.
-
-**Integration Tests:**
-- None detected.
-
-**E2E Tests:**
-- None detected.
+- External SDKs and APIs (like `openai`).
+- Implementation dependencies that shouldn't make network calls during test suites.
+- `vi.hoisted()` is leveraged to move mock variables above module imports, preventing reference errors.
 
 ## Common Patterns
 
 **Async Testing:**
-- N/A
+- Functions are awaited, and responses are checked directly or via mock spy validations:
+```typescript
+await generateRecipeFromIngredients(ingredients);
+expect(mockParse).toHaveBeenCalledWith(expect.objectContaining({ ... }));
+```
 
 **Error Testing:**
-- N/A
+- Promises are asserted for rejection using Vitest's `.rejects.toThrow()` pattern:
+```typescript
+await expect(generateRecipeFromIngredients(['test']))
+  .rejects.toThrow('AI nie zwróciło poprawnego przepisu.');
+```
 
 ---
 
-## Observations & Gaps
-
-1. **Missing Test Infrastructure:** Despite `CLAUDE.md` stating "Always update tests after code changes", there is currently no testing infrastructure (no framework, no runner, no tests) in the codebase.
-2. **Health Checks:** Services implement a basic `/health` endpoint which can be used for basic availability monitoring.
-3. **Validation testing:** Zod schemas in `packages/shared` are critical for data integrity but currently lack unit tests to verify validation logic.
-
----
-
-*Testing analysis: 2026-05-05*
+*Testing analysis: 2026-05-06*

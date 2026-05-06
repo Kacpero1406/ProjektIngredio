@@ -1,89 +1,86 @@
 # Coding Conventions
 
-**Analysis Date:** 2026-05-05
+**Analysis Date:** 2026-05-06
 
 ## Naming Patterns
 
 **Files:**
-- Routes: kebab-case (e.g., `auth.ts`, `fridge.ts`)
-- Models: PascalCase (e.g., `User.ts`, `FridgeItem.ts`)
-- Schemas: kebab-case (within `shared` package) or matching model names.
+- Models and React Components use PascalCase (e.g., `User.ts`, `Recipe.ts`, `Home.tsx`, `Layout.tsx`).
+- Services, routes, and utilities use camelCase or kebab-case (e.g., `auth.ts`, `openai.ts`, `index.ts`).
 
 **Functions:**
-- Route handlers: Anonymous arrow functions passed to express router.
-- Helpers/Services: camelCase (e.g., `searchIngredients`).
+- Standard functions and middleware use camelCase (e.g., `generateRecipeFromIngredients`, `authMiddleware`).
+- React functional components use PascalCase (e.g., `Home`).
 
 **Variables:**
-- Local variables: camelCase.
-- Constants: SCREAMING_SNAKE_CASE (e.g., `MONGO_URI`, `PORT`).
-- Environment variables: SCREAMING_SNAKE_CASE.
+- Variables and instances use camelCase (e.g., `validatedData`, `existingUser`, `authHeader`).
+- Global constants use UPPER_SNAKE_CASE (e.g., `PORT`, `MONGO_URI`, `PANTRY_STAPLES`).
 
 **Types:**
-- Zod Schemas: PascalCase (e.g., `UserRegisterSchema`, `AddIngredientSchema`).
-- Interface/Types: Often uses `any` for express request/response in routes, but PascalCase when defined.
+- Zod schemas use PascalCase with a `Schema` suffix (e.g., `UserRegisterSchema`, `RecipeSchema`).
 
 ## Code Style
 
 **Formatting:**
-- **Indentation:** 2 spaces.
-- **Quotes:** Single quotes for strings in JS/TS files.
-- **Semicolons:** Always used.
-- **Trailing Commas:** Used in multi-line objects/arrays.
+- Controlled by ESLint flat config (`eslint.config.js`) and likely Prettier. 
+- Uses Tailwind CSS utility classes in React templates.
 
 **Linting:**
-- Not detected. No `.eslintrc` or `biome.json` found in the codebase.
+- Tool: ESLint (flat config)
+- Plugins: `@eslint/js`, `typescript-eslint`, `eslint-plugin-react-hooks`, `eslint-plugin-react-refresh`.
+- Ignores built output like `dist`.
 
 ## Import Organization
 
 **Order:**
-1. External libraries (e.g., `express`, `mongoose`).
-2. Internal modules/models (e.g., `../models/User.js`).
-3. Shared packages (e.g., `@ingredio/shared`).
+1. Built-in Node modules / Third-party libraries (e.g., `express`, `mongoose`, `jsonwebtoken`, `openai`).
+2. Local Monorepo Aliases (e.g., `@ingredio/shared`).
+3. Relative internal modules (e.g., `../models/User.js`).
 
 **Path Aliases:**
-- `@ingredio/shared` is used to reference the shared package in the monorepo.
+- `@ingredio/shared` is actively used in backend services to share schemas and middleware.
 
 ## Error Handling
 
 **Patterns:**
-- Try/catch blocks are used wrapping the entire logic of route handlers.
-- Specific check for `ZodError` to return 400 status code with validation messages.
-- Console logging of errors (`console.error`) before returning 500 status code.
+- Express routes use explicit `try/catch` blocks.
+- Zod validation errors are specifically caught and handled by checking `if (err.name === 'ZodError')`, returning HTTP 400 with the first schema error message.
+- Unhandled errors return HTTP 500 with generic Polish messages (e.g., `'Błąd serwera podczas rejestracji'`).
+- Error messages returned to clients are strictly in Polish.
 
 ## Logging
 
-**Framework:** console
+**Framework:** `console`
 
 **Patterns:**
-- `console.log` for successful connections (e.g., "Connected to MongoDB").
-- `console.error` for caught exceptions in routes and service initialization.
+- `console.error` is used for catching external service failures (e.g., OpenAI API errors, MongoDB connection failures).
+- `console.log` is used for service startup and lifecycle events (e.g., `'Connected to MongoDB'`).
 
 ## Comments
 
 **When to Comment:**
-- JSDoc-style comments are used for some exported functions and routes to describe purpose and parameters.
-- Brief inline comments for logic steps (e.g., "// Register", "// Check if user exists").
+- Section separators in route files (e.g., `// Register`, `// Login`, `// Routes`).
+- JSDoc is used for non-trivial utility functions and services.
 
 **JSDoc/TSDoc:**
-- Used in `services/fridge-service/src/routes/fridge.ts` and `services/fridge-service/src/services/autocomplete.ts`.
+- Used for summarizing function behavior. Example in `services/recipe-service/src/services/openai.ts`:
+  ```typescript
+  /**
+   * Generuje przepis na podstawie listy składników użytkownika.
+   */
+  ```
 
 ## Function Design
 
-**Size:** Most functions are short route handlers or focused service functions.
-
-**Parameters:** Standard express `(req, res)` or single parameters for service functions.
-
-**Return Values:** Service functions return results directly; route handlers use `res.json()` or `res.status().json()`.
+**Parameters:** 
+- Explicit typing is used. Some function signatures use default parameters (e.g., `unselectedIngredients: string[] = []`).
 
 ## Module Design
 
-**Exports:**
-- Named exports for services and schemas.
-- Default exports for express routers (e.g., `export default router`).
-
-**Barrel Files:**
-- Used in `packages/shared/src/index.ts` to export all schemas and middleware.
+**Exports:** 
+- Named exports are heavily utilized for schemas, models, and shared functions (`export const authMiddleware`).
+- Default exports are used for Express routers and React pages (`export default router`, `export default function Home()`).
 
 ---
 
-*Convention analysis: 2026-05-05*
+*Convention analysis: 2026-05-06*

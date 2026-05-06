@@ -1,72 +1,71 @@
 # Technology Stack
 
-**Analysis Date:** 2026-05-05
+**Analysis Date:** 2026-05-06
 
 ## Languages
 
 **Primary:**
-- TypeScript - Core logic across all services and shared packages
-- JavaScript (Node.js) - Runtime environment
+- TypeScript 6.0.3 - Used universally across frontend, backend services, and shared packages
 
 **Secondary:**
-- JSON - Configuration and data fixtures (`services/fridge-service/data/ingredients.json`)
+- HTML/CSS - Used for frontend structure and styling
 
 ## Runtime
 
 **Environment:**
-- Node.js (v20+ recommended)
-- Docker - Containerized services
+- Node.js (v24 based on `@types/node`)
 
 **Package Manager:**
-- npm - Using Workspaces for monorepo management
-- Lockfile: `package-lock.json` present
+- npm (based on `package-lock.json`)
+- Lockfile: present
 
 ## Frameworks
 
 **Core:**
-- Express 5.x - Web framework for all services (`services/*/package.json`)
-- Mongoose 8.x - ODM for MongoDB (`services/auth-service/package.json`, `services/fridge-service/package.json`)
+- React 19.2.5 - Frontend UI library
+- Express 5.2.1 - Backend service framework
 
 **Testing:**
-- Not explicitly configured in package manifests, though `npm test` script exists in root.
+- Vitest 4.1.5 - Testing framework (used in `recipe-service`)
 
 **Build/Dev:**
-- Nodemon - For development hot-reloading
-- Docker Compose - Orchestration of multi-service environment
+- Vite 8.0.10 - Frontend build tool and dev server
+- tsx 4.21.0 - TypeScript execution in development
+- Nodemon 3.1.0 - Backend development auto-reloader
+- Docker Compose - Local multi-container orchestration
 
 ## Key Dependencies
 
 **Critical:**
-- `@ingredio/shared` - Internal shared library for common logic and types.
-- `zod` - Schema validation (used in `packages/shared`).
-- `jsonwebtoken` - Auth token handling.
-- `bcryptjs` - Password hashing (in `auth-service`).
+- Mongoose 8.0.0 - MongoDB object modeling for backend services
+- TailwindCSS 4.2.4 - Utility-first CSS framework for frontend
+- React Router DOM 7.14.2 - Frontend routing
 
 **Infrastructure:**
-- `dotenv` - Environment variable management.
-- `cors` - Cross-origin resource sharing middleware.
-- `fuse.js` - Lightweight fuzzy-search (in `fridge-service`).
-- `openai` - AI integration (in `recipe-service`).
+- OpenAI 4.55.0 - AI integration for recipe generation
+- jsonwebtoken 9.0.0 - JWT based authentication
+- bcryptjs 2.4.3 - Password hashing
 
 ## Configuration
 
 **Environment:**
-- Configured via `.env` files (see `.env.example`).
-- Environment variables passed through `docker-compose.yml`.
+- Environment variables configured via `.env` files and `docker-compose.yml`
+- Key configs required: `MONGO_URI`, `JWT_SECRET`, `OPENAI_API_KEY`, service URLs/ports
 
 **Build:**
-- Individual `Dockerfile` for each service.
-- `tsconfig.json` in `packages/shared`.
+- `tsconfig.json`, `tsconfig.app.json`, `tsconfig.node.json` - TypeScript configuration
+- `vite.config.ts` - Frontend build configuration
+- `eslint.config.js` - Linting configuration
 
 ## Platform Requirements
 
 **Development:**
-- Docker and Docker Compose
-- Node.js & npm
+- Docker and Docker Compose (primary development method via `docker compose up`)
+- Node.js & npm (for package management and local builds)
 
 **Production:**
-- Docker-compatible hosting environment.
+- Docker-compatible hosting environment (services containerized with Dockerfiles)
 
 ---
 
-*Stack analysis: 2026-05-05*
+*Stack analysis: 2026-05-06*

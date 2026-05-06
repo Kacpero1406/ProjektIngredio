@@ -1,58 +1,81 @@
 # Codebase Concerns
 
-**Analysis Date:** 2025-02-13
+**Analysis Date:** 2026-05-06
 
 ## Tech Debt
 
-**TypeScript Inconsistency:**
-- Issue: Inconsistent file extensions in imports (mixing `.js` and `.ts`) and use of `any` type for Express request objects.
-- Files: `services/fridge-service/src/routes/fridge.ts`, `services/auth-service/src/routes/auth.ts`, `packages/shared/src/middleware/auth.ts`
-- Impact: Potential runtime errors if ESM resolution fails; loss of type safety for user context and request bodies.
-- Fix approach: Standardize on a single import convention (ideally no extensions or `.js` if required by ESM) and define proper interfaces for `Request` objects extending Express.
+**Type Safety and `any` Usage:**
+- Issue: Widespread use of `any` types for request handling, response objects, and error catching.
+- Files: `packages/shared/src/middleware/auth.ts`, `services/auth-service/src/routes/auth.ts`, `services/frontend/src/pages/Fridge.tsx`
+- Impact: Defeats the purpose of TypeScript, leading to potential runtime errors and difficult refactoring.
+- Fix approach: Create and use proper interfaces for Express Requests (extending global/namespace to include `user`), API responses, and use `unknown` for errors with proper type assertions.
 
-**Lack of Centralized Error Handling:**
-- Issue: Redundant `try-catch` blocks in almost every route handler with repetitive error response logic.
-- Files: `services/auth-service/src/routes/auth.ts`, `services/fridge-service/src/routes/fridge.ts`
-- Impact: Inconsistent error responses across services and harder maintenance.
-- Fix approach: Implement a global error-handling middleware in `packages/shared` and use it across all services. Use an async wrapper or `express-async-errors`.
+## Known Bugs
+
+**Missing Request Context:**
+- Symptoms: TypeScript compiler isn't validating `req.user` or similar properties because `req` is cast to `any`.
+- Files: `services/recipe-service/src/routes/recipes.ts`, `services/fridge-service/src/routes/fridge.ts`
+- Trigger: Attempting to access request properties that should be populated by auth middleware.
+- Workaround: Developers are currently forced to cast `(req as any)` to bypass compilation errors.
 
 ## Security Considerations
 
-**Hardcoded JWT Secret Fallback:**
-- Risk: If `JWT_SECRET` environment variable is missing, services default to `'secret'`, making the tokens trivial to forge.
+**Hardcoded JWT Secrets:**
+- Risk: Production services falling back to `'secret'` if environment variables are not set.
 - Files: `services/auth-service/src/routes/auth.ts`, `services/fridge-service/src/index.ts`, `services/recipe-service/src/index.ts`
-- Current mitigation: None (beyond the fallback value itself).
-- Recommendations: Throw an error if `JWT_SECRET` is not provided in environment variables.
+- Current mitigation: Relies on `process.env.JWT_SECRET` being correctly set in all deployment environments.
+- Recommendations: Throw a fatal error on startup if `JWT_SECRET` is not provided in production instead of using a weak fallback.
 
-**Missing Environment Variable Validation:**
-- Risk: Services might start with missing critical configuration (e.g., `MONGO_URI`), leading to failures only when specific code paths are hit.
-- Files: `services/*/src/index.ts`
-- Current mitigation: Basic fallbacks (e.g., `mongodb://mongodb:27017/ingredio`).
-- Recommendations: Use a library like `envalid` or a custom validation script to ensure all required environment variables are present at startup.
+**Client-Side Token Storage:**
+- Risk: XSS attacks can easily extract the authentication token since it's stored in `localStorage`.
+- Files: `services/frontend/src/services/auth.service.ts`
+- Current mitigation: None.
+- Recommendations: Migrate to HttpOnly, secure cookies for session management.
 
 ## Performance Bottlenecks
 
-**Synchronous File Read at Startup:**
-- Problem: `fridge-service` reads a JSON database of ingredients using `fs.readFileSync` at module level.
-- Files: `services/fridge-service/src/services/autocomplete.ts`
-- Cause: Synchronous I/O blocks the event loop during initialization.
-- Improvement path: Switch to `fs.promises.readFile` or load the data asynchronously during a service initialization phase.
+**Lack of Pagination:**
+- Problem: Fetching recipes or fridge items could return too many records and overload the frontend/database.
+- Files: `services/recipe-service/src/routes/recipes.ts`, `services/fridge-service/src/routes/fridge.ts`
+- Cause: API endpoints `GET /` or `GET /favorites` do not implement limits or cursors.
+- Improvement path: Implement pagination (offset/limit or cursors) in the Mongoose queries and frontend lists.
+
+## Fragile Areas
+
+**Frontend API Error Handling:**
+- Files: `services/frontend/src/pages/Recipes.tsx`, `services/frontend/src/pages/Fridge.tsx`
+- Why fragile: Catching errors as `any` and assuming structure (e.g., `err.response?.data?.message` without checks) can lead to unhandled exceptions crashing the UI.
+- Safe modification: Create a centralized API error handler or Axios interceptor.
+- Test coverage: Gaps in error state testing on the frontend.
+
+## Scaling Limits
+
+**OpenAI API Calls:**
+- Current capacity: Direct calls to OpenAI API per user request during recipe generation.
+- Limit: Potential rate limiting from OpenAI if recipe generation requests spike, and long-running HTTP requests may time out.
+- Scaling path: Implement a background job queue (e.g., BullMQ) for asynchronous recipe generation and webhooks/polling for the frontend.
+
+## Dependencies at Risk
+
+**None identified:**
+- Risk: N/A
+- Impact: N/A
+- Migration plan: N/A
 
 ## Missing Critical Features
 
-**Logging Framework:**
-- Problem: Service uses `console.log` and `console.error` for all logging.
-- Blocks: Proper log aggregation, structured logging, and level-based filtering in production environments.
-- Fix approach: Integrate a logging library like `pino` or `winston`.
+**Centralized Error Handling:**
+- Problem: Duplicated `catch` blocks in every Express route returning manual 500 status codes (e.g., `res.status(500).json({ message: 'Błąd serwera' })`).
+- Blocks: Makes standardizing error responses difficult and litters business logic with boilerplate.
 
 ## Test Coverage Gaps
 
-**Untested Services:**
-- What's not tested: Entire business logic, auth flows, and database interactions.
-- Files: All files in `services/` and `packages/shared/`
-- Risk: Regressions can be easily introduced; manual testing is required for every change.
+**Error States and Edge Cases:**
+- What's not tested: Network failures, unauthorized states, invalid data payloads.
+- Files: `services/frontend/src/pages/*.tsx`, `services/*/src/routes/*.ts`
+- Risk: Unhandled promise rejections or poor UX during failures.
 - Priority: High
 
 ---
 
-*Concerns audit: 2025-02-13*
+*Concerns audit: 2026-05-06*
