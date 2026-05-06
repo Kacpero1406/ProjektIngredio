@@ -1,47 +1,49 @@
 # Domain Pitfalls
 
-**Domain:** Food Waste Minimization & AI Recipes
-**Researched:** May 2026
+**Domain:** AI Meal Planning & Inventory Management
+**Researched:** 2024-05-22
 
 ## Critical Pitfalls
 
-### Pitfall 1: OpenAI Response Inconsistency
-**What goes wrong:** AI returns a recipe that is missing steps, contains hallucinations (e.g., "cook for 400 hours"), or fails to follow the requested JSON format.
-**Why it happens:** LLMs are probabilistic. Small changes in prompt or model version can break the UI if it expects a strict structure.
-**Prevention:** Use **JSON Mode** or **Function Calling** (Structured Outputs) in the OpenAI SDK. Always validate the AI response with **Zod** before sending it to the frontend.
+Mistakes that cause rewrites or major issues.
 
-### Pitfall 2: High Latency in Recipe Generation
-**What goes wrong:** User clicks "Generate" and waits 15+ seconds. The UI looks frozen or the request times out.
-**Prevention:** Implement a clear loading state in the React frontend. Consider using **Server-Sent Events (SSE)** or simply a robust "Pending" UI with optimistic updates if applicable.
+### Pitfall 1: Inventory Drift
+**What goes wrong:** The virtual fridge eventually stops matching the physical fridge because users forget to remove items they ate.
+**Why it happens:** Friction. Removing an item takes too many clicks.
+**Consequences:** AI generates recipes for items the user doesn't actually have, leading to frustration and abandonment.
+**Prevention:** Implement "Smart Cleanup" (remind users to check old items) and "One-Tap Use" (when a recipe is cooked, automatically remove those ingredients).
 
-### Pitfall 3: Microservice Networking Complexity
-**What goes wrong:** `fridge-service` can't find `auth-service` inside Docker, leading to `ECONNREFUSED`.
-**Prevention:** Use a shared Docker network. Reference services by their service name in the `docker-compose.yml` (e.g., `http://auth:3000`) rather than `localhost`.
+### Pitfall 2: Schema Inflexibility
+**What goes wrong:** OpenAI fails to generate a recipe because the requested schema is too rigid or doesn't allow for "refusals".
+**Why it happens:** Not handling the `refusal` field in Structured Outputs.
+**Consequences:** The app crashes or shows a generic error when AI cannot fulfill a request (e.g., "make a recipe from only water").
+**Prevention:** Always check `completion.choices[0].message.refusal` and provide a friendly UI message.
 
 ## Moderate Pitfalls
 
-### Pitfall 1: Token Usage and Costs
-**What goes wrong:** A simple "Show Recipes" button triggered multiple times by a user drains the API credit.
-**Prevention:** Add a simple debounce/throttle on the frontend. Cache the last generated recipe for a user in the `Recipe Service` database.
+### Pitfall 1: Kitchen Glare & Steam
+**What goes wrong:** Users can't read the recipe or interact with the screen.
+**Prevention:** High-contrast themes (black background, yellow/cyan text) and voice control.
 
-### Pitfall 2: Authentication Desync
-**What goes wrong:** User is logged out but the frontend still shows the "Virtual Fridge" with stale data.
-**Prevention:** Use TanStack Query's `onError` global handler to redirect to `/login` when a 401 response is received from any service.
+### Pitfall 2: Sync Conflicts
+**What goes wrong:** User A adds Milk, User B deletes Milk at the same time; the state becomes inconsistent.
+**Prevention:** Use a Conflict-free Replicated Data Type (CRDT) approach or a simple "Last Write Wins" with timestamps for every inventory change.
 
 ## Minor Pitfalls
 
-### Pitfall 1: Autocomplete Noise
-**What goes wrong:** User types "Tom" and gets "Tomahawk Steak" instead of "Tomato".
-**Prevention:** Use a curated list of top 500 ingredients for the autocomplete, rather than a generic dictionary.
+### Pitfall 1: Unit Mismatches
+**What goes wrong:** AI suggests "12 units of salt" or "0.0001kg of pepper".
+**Prevention:** Use strict Enums for units in the Structured Output schema.
 
 ## Phase-Specific Warnings
 
 | Phase Topic | Likely Pitfall | Mitigation |
 |-------------|---------------|------------|
-| **Phase 1: Setup** | Docker Networking | Test connectivity between containers early using `curl` inside the container. |
-| **Phase 2: Fridge** | State Sync | Ensure React state updates immediately (optimistic) and then syncs with the backend. |
-| **Phase 3: Recipe** | Hallucinations | Use a strict system prompt ("You are a master chef. Output ONLY JSON. Do not include chat.") |
+| AI Integration | Hallucinated Ingredients | Use a "vetted" list of ingredients in the prompt to constrain the AI. |
+| UI/UX | Accidental Screen Lock | Use the **Screen Wake Lock API** to keep the screen on during cooking. |
+| Fridge Service| Slow Autocomplete | Index the ingredient database by name and use a lightweight "suggestion" cache. |
 
 ## Sources
-- OpenAI Cookbook for Structured Outputs.
-- Community discussions on "Dockerizing Microservices".
+
+- [Post-mortem: Why inventory apps fail](https://medium.com/topic/ux-design)
+- [OpenAI Refusal Handling](https://platform.openai.com/docs/guides/structured-outputs#refusals)

@@ -1,59 +1,58 @@
 # Feature Landscape
 
-**Domain:** Food Waste Minimization & AI Recipes
-**Researched:** May 2026
+**Domain:** AI Meal Planning & Virtual Fridge
+**Researched:** 2024-05-22
 
 ## Table Stakes
 
-Features users expect in a "Virtual Fridge" app. Missing these makes the product feel incomplete.
+Features users expect. Missing = product feels incomplete.
 
 | Feature | Why Expected | Complexity | Notes |
 |---------|--------------|------------|-------|
-| **Ingredient Management** | Users need to add/remove what they have. | Low | Must include autocomplete for common ingredients. |
-| **Basic AI Recipes** | The core promise: "What can I cook with X?" | Medium | Requires prompt engineering to ensure recipes are edible and safe. |
-| **Authentication** | Saving fridge state across devices. | Medium | Standard JWT-based system. |
-| **Favorite Recipes** | Users want to save good AI generations. | Low | Simple CRUD operation. |
+| AI Recipe Generation | Core value prop of the app. | Medium | Must handle Polish language and ingredients. |
+| Ingredient CRUD | Basic management of the virtual fridge. | Low | Must be fast and support autocomplete. |
+| Favorites/Save | Users want to keep recipes they liked. | Low | Store in Recipe Service. |
+| Ingredient Toggle | "What can I cook with what I have?" vs "What can I cook with +1 item?" | Medium | Logic handled by recipe-service prompt engineering. |
 
 ## Differentiators
 
-Features that set Ingredio apart and increase value.
+Features that set product apart. Not expected, but valued.
 
 | Feature | Value Proposition | Complexity | Notes |
 |---------|-------------------|------------|-------|
-| **Intelligent Refill** | Shows recipes that need only 1-2 extra items. | Medium-High | Requires "Refill Toggle" logic in the prompt and UI. |
-| **Structured AI Output** | Recipes with exact steps, prep time, and difficulty. | Medium | Using OpenAI JSON mode for consistent UI rendering. |
-| **Microservice Isolation** | High availability for the Fridge even if Recipe AI is down. | High | Demonstrates architectural maturity. |
+| **Cooking Mode (Voice)** | Hands-free step-by-step navigation. | High | Solves the "messy hands" kitchen problem. |
+| **Drift Repair** | One-click button to "clear all items older than 2 weeks". | Low | Solves stale inventory issues. |
+| **High-Contrast Glanceable UI** | Displaying text that can be read from 5 feet away. | Low | Critical for actual cooking environments. |
+| **Semantic Merging** | If two users add Milk, it sums them instead of overwriting. | Medium | Requires versioning in fridge-service. |
 
 ## Anti-Features
 
-Features to explicitly NOT build for MVP (v1).
+Features to explicitly NOT build (to avoid bloat/friction).
 
 | Anti-Feature | Why Avoid | What to Do Instead |
 |--------------|-----------|-------------------|
-| **Barcode Scanning** | High implementation cost (DB of barcodes needed). | Manual text entry with intelligent suggestions. |
-| **Social Sharing** | Distracts from core utility of food waste reduction. | Keep recipes local to the user profile. |
-| **Offline Mode** | Complex sync logic; OpenAI requires internet anyway. | Require active connection for all operations. |
+| Manual Calorie Counting | Too much friction, usually inaccurate. | Provide AI-estimated ranges (nutrition_per_serving). |
+| Social Feed | Distracts from the "utility" aspect of the kitchen tool. | Simple "Share via Link/WhatsApp" feature. |
+| Forced Scanning | OCR/Barcode scanning often fails, frustrating users. | Make text entry the primary method, scanning a secondary "bonus". |
 
 ## Feature Dependencies
 
 ```
-Auth Service (Users) → Fridge Service (Ingredients)
-Fridge Service + OpenAI API → Recipe Service (Generation)
-Recipe Service → Favorites (Storage)
+Ingredient CRUD → Ingredient Toggle (Requires data)
+AI Recipe Generation → Cooking Mode (Requires structured steps)
+Cooking Mode → Voice Control (Requires active step context)
 ```
 
-## MVP Recommendation
+## MVP Recommendation (v1.1 / Next Steps)
 
 Prioritize:
-1. **Core Fridge CRUD**: Text-based entry with autocomplete.
-2. **AI Recipe Generator**: Simple "Cook with what I have" mode.
-3. **Structured Recipe Display**: Clear ingredients/steps UI.
-4. **Favorites**: Simple "Save" button on generated recipes.
+1. **OpenAI Structured Outputs:** Transition current generation to use strict JSON schemas for reliability.
+2. **Glanceable UI:** A toggleable "Cooking Mode" with large text and high contrast.
+3. **Smart Inventory Cleanup:** A simple "Is this still in your fridge?" notification for old items.
 
-Defer:
-- **Intelligent Refill**: Move to Phase 2 once basic generation is stable.
-- **Expiry Notifications**: Complexity with date management; manual removal is fine for v1.
+Defer: **Barcode Scanning**: Postpone until OCR reliability is tested for Polish products.
 
 ## Sources
-- Competitive analysis of apps like "SuperCook" and "Plant Jammer".
-- Project requirements from `.planning/PROJECT.md`.
+
+- [Competitor analysis (SuperCook, Cooklist, Mealime)](https://reddit.com/r/mealplanning)
+- [Kitchen UX Best Practices](https://uxdesign.cc/designing-for-the-kitchen)

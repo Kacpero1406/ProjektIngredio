@@ -1,70 +1,74 @@
 # Architecture Patterns
 
-**Domain:** Microservices / Web App
-**Researched:** May 2026
+**Domain:** AI-Powered Kitchen Assistant
+**Researched:** 2024-05-22
 
 ## Recommended Architecture
 
-A **Decoupled Microservices** pattern orchestrated by **Docker Compose**.
+A **Microservices Architecture** with an **Offline-First Synchronization Layer** for the Fridge Service.
 
 ### Component Boundaries
 
 | Component | Responsibility | Communicates With |
 |-----------|---------------|-------------------|
-| **API Gateway** | Entry point, routing, simple CORS handling. | Frontend, All Services |
-| **Auth Service** | User registration, login, JWT issuance. | MongoDB (Users) |
-| **Fridge Service**| Ingredient CRUD for each user. | MongoDB (Fridge) |
-| **Recipe Service**| AI Prompting, Recipe Generation, Favorites. | Fridge Service (via REST), OpenAI API, MongoDB (Recipes) |
-| **Frontend** | React SPA providing UI for all features. | API Gateway |
+| **Auth Service** | Identity, session management. | All services (JWT) |
+| **Fridge Service** | Virtual inventory management, expiration tracking. | Database, Recipe Service |
+| **Recipe Service** | AI generation (OpenAI), favorite storage. | Fridge Service, OpenAI API |
+| **Sync Gateway** | Handles real-time synchronization between devices. | Fridge Service, Frontend |
 
 ### Data Flow
 
-1. **Auth**: Frontend sends credentials → Gateway → Auth Service → Validates against DB → Returns JWT.
-2. **Fridge**: Frontend sends JWT + Ingredient → Gateway → Fridge Service (verifies JWT) → Updates DB.
-3. **Recipe Generation**: 
-   - Frontend sends request for recipes.
-   - Recipe Service fetches current ingredients from Fridge Service via internal REST call.
-   - Recipe Service constructs prompt for OpenAI.
-   - OpenAI returns JSON recipe.
-   - Recipe Service returns JSON to Frontend.
+1. **Fridge Update**: Frontend → Local Storage (PouchDB) → Sync Gateway → Fridge Service (MongoDB).
+2. **Recipe Generation**: Frontend → Recipe Service → Fridge Service (get ingredients) → OpenAI API (generate) → Frontend.
 
 ## Patterns to Follow
 
-### Pattern 1: Shared Schema Validation (Zod)
-Use a shared package or directory for Zod schemas to ensure that the `Fridge Service` and `Recipe Service` agree on the structure of an "Ingredient" object.
-
+### Pattern 1: OpenAI Structured Outputs with Zod
+**What:** Define a Zod schema that OpenAI *must* adhere to.
+**When:** All recipe generation requests.
 **Example:**
 ```typescript
-// common/schemas.ts
-export const IngredientSchema = z.object({
-  name: z.string().min(2),
-  quantity: z.string().optional(),
+const RecipeSchema = z.object({
+  title: z.string(),
+  ingredients: z.array(z.object({
+    name: z.string(),
+    amount: z.number(),
+    unit: z.enum(['g', 'ml', 'szt', 'łyżka'])
+  })),
+  steps: z.array(z.string())
+});
+
+const completion = await openai.beta.chat.completions.parse({
+  model: "gpt-4o-2024-08-06",
+  messages: [...],
+  response_format: zodResponseFormat(RecipeSchema, "recipe"),
 });
 ```
 
-### Pattern 2: API Gateway Proxy
-Instead of the frontend knowing 3 different URLs, it talks only to the Gateway. This simplifies CORS and environment variable management in React.
+### Pattern 2: Optimistic UI for Fridge Updates
+**What:** Update the UI immediately when a user adds/removes an item, then sync in the background.
+**Why:** Kitchen environments often have "dead zones" (fridge acts as a Faraday cage).
 
 ## Anti-Patterns to Avoid
 
-### Anti-Pattern 1: The "Distributed Monolith"
-**What:** Services sharing the same MongoDB database and collections.
-**Why bad:** Defeats the purpose of microservices (independent scaling and deployment).
-**Instead:** Each service has its own database (or at least its own logical database instance) in MongoDB.
+### Anti-Pattern 1: Large Prompt Bloat
+**What:** Sending the entire fridge inventory and past recipe history in every prompt.
+**Why bad:** High cost and latency.
+**Instead:** Filter ingredients to only those "available" and relevant before sending to AI.
 
-### Anti-Pattern 2: Tight Coupling via Internal IPs
-**What:** Hardcoding `http://localhost:3001` inside code.
-**Why bad:** Breaks when moving to Docker or Cloud.
-**Instead:** Use environment variables and Docker service names (e.g., `http://auth-service:3001`).
+### Anti-Pattern 2: Real-time Only State
+**What:** Making the UI wait for a server response for every ingredient toggle.
+**Why bad:** Feels sluggish; fails entirely if Wi-Fi drops.
 
 ## Scalability Considerations
 
-| Concern | At 10 users | At 1K users | At 100K users |
+| Concern | At 100 users | At 10K users | At 1M users |
 |---------|--------------|--------------|-------------|
-| **AI Costs** | Negligible | ~$50/mo | Requires aggressive caching of common recipe requests. |
-| **Database** | Single MongoDB container | Atlas M10 Cluster | Sharding by `userId`. |
-| **Latency** | < 200ms | < 500ms | Implement a Message Broker (RabbitMQ) for async recipe generation. |
+| **AI Costs** | Negligible | Needs caching | Prompt caching + Local LLM fallback |
+| **Fridge Sync** | Simple REST | WebSockets | Dedicated Sync Gateway (CouchDB) |
+| **DB Performance**| Single instance | Indexed queries | Sharding by UserID |
 
 ## Sources
-- Microservices patterns from Martin Fowler.
-- Docker Compose documentation for networking.
+
+- [OpenAI Zod Integration](https://platform.openai.com/docs/guides/structured-outputs#zod)
+- [Microservices Patterns (Chris Richardson)](https://microservices.io/)
