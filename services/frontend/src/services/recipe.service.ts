@@ -56,4 +56,15 @@ export const recipeService = {
   removeFavorite: async (id: string): Promise<void> => {
     await api.delete(`${API_URL}/favorites/${id}`);
   },
+
+  parseVoice: async (audioBlob: Blob): Promise<{ ingredients: any[], transcription: string }> => {
+    const formData = new FormData();
+    formData.append('audio', audioBlob, 'voice.webm');
+    const response = await api.post(`${API_URL}/voice-parse`, formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+    return response.data;
+  },
 };

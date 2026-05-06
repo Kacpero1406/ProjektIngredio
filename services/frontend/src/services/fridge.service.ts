@@ -21,6 +21,11 @@ export const fridgeService = {
     return response.data;
   },
 
+  addFridgeItemsBatch: async (ingredients: Array<{ name: string, amount?: number, unit?: string }>): Promise<FridgeItem[]> => {
+    const response = await api.post(`${API_URL}/batch`, { ingredients });
+    return response.data;
+  },
+
   updateFridgeItem: async (id: string, data: Partial<Pick<FridgeItem, 'name' | 'amount' | 'unit'>>): Promise<FridgeItem> => {
     const response = await api.put(`${API_URL}/${id}`, data);
     return response.data;

@@ -2,9 +2,13 @@ import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { Recipe } from '../models/Recipe.js';
 import { RecipeSchema } from '@ingredio/shared';
-import { generateRecipeFromIngredients } from '../services/openai.js';
+import { generateRecipeFromIngredients, transcribeAudio, parseVoiceIngredients } from '../services/openai.js';
+import multer from 'multer';
+import fs from 'fs';
+import path from 'path';
 
 const router = Router();
+const upload = multer({ storage: multer.memoryStorage() });
 
 // Rate limiting dla generowania przepisów - max 5 zapytań na 15 minut na IP
 const generateLimiter = rateLimit({
@@ -98,6 +102,29 @@ router.delete('/favorites/:id', async (req: any, res) => {
   } catch (error) {
     console.error('Error deleting favorite recipe:', error);
     res.status(500).json({ message: 'Błąd serwera' });
+  }
+});
+
+/**
+ * POST /api/recipes/voice-parse
+ * Transkrypcja i interpretacja składników z pliku audio (używa pamięci RAM).
+ */
+router.post('/voice-parse', upload.single('audio'), async (req: any, res) => {
+  if (!req.file) {
+    return res.status(400).json({ message: 'Brak pliku audio.' });
+  }
+
+  try {
+    // 1. Transkrypcja Whisper (z bufora w pamięci)
+    const transcription = await transcribeAudio(req.file.buffer);
+    
+    // 2. Interpretacja GPT
+    const ingredients = await parseVoiceIngredients(transcription);
+
+    res.json({ ingredients, transcription });
+  } catch (error: any) {
+    console.error('Voice parse error details:', error);
+    res.status(500).json({ message: error.message || 'Błąd podczas przetwarzania mowy.' });
   }
 });
 

@@ -90,6 +90,44 @@ router.put('/:id', async (req: any, res) => {
 });
 
 /**
+ * POST /api/fridge/batch
+ * Masowe dodawanie składników do lodówki.
+ */
+router.post('/batch', async (req: any, res) => {
+  try {
+    const { ingredients } = req.body;
+    if (!ingredients || !Array.isArray(ingredients)) {
+      return res.status(400).json({ message: 'Lista składników jest wymagana' });
+    }
+
+    const userId = req.user.userId;
+    const addedItems = [];
+
+    for (const item of ingredients) {
+      const normalizedName = item.name.toLowerCase();
+      
+      // Sprawdź czy już istnieje
+      const existing = await FridgeItem.findOne({ userId, name: normalizedName });
+      if (!existing) {
+        const newItem = new FridgeItem({
+          userId,
+          name: normalizedName,
+          amount: item.amount,
+          unit: item.unit
+        });
+        await newItem.save();
+        addedItems.push(newItem);
+      }
+    }
+
+    res.status(201).json(addedItems);
+  } catch (error) {
+    console.error('Error batch adding items:', error);
+    res.status(500).json({ message: 'Błąd serwera podczas masowego dodawania' });
+  }
+});
+
+/**
  * DELETE /api/fridge/:id
  * Usuwanie składnika z lodówki (tylko jeśli należy do użytkownika).
  */

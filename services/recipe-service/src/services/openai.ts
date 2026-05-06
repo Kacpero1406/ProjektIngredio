@@ -1,7 +1,7 @@
 import OpenAI from 'openai';
 import { zodResponseFormat } from 'openai/helpers/zod';
 import dotenv from 'dotenv';
-import { RecipeSchema } from '@ingredio/shared';
+import { RecipeSchema, VoiceIngredientsSchema } from '@ingredio/shared';
 
 dotenv.config();
 
@@ -95,3 +95,46 @@ export const generateRecipeFromIngredients = async (
 };
 
 export default openai;
+
+/**
+ * Transkrybuje bufor audio na tekst za pomocą Whisper.
+ */
+export const transcribeAudio = async (buffer: Buffer) => {
+  try {
+    const transcription = await openai.audio.transcriptions.create({
+      file: await OpenAI.toFile(buffer, 'voice.webm'),
+      model: 'whisper-1',
+      language: 'pl',
+    });
+    return transcription.text;
+  } catch (error) {
+    console.error('Whisper transcription error:', error);
+    throw new Error('Błąd podczas transkrypcji dźwięku.');
+  }
+};
+
+/**
+ * Parsuje tekst na listę składników za pomocą GPT.
+ */
+export const parseVoiceIngredients = async (text: string) => {
+  try {
+    const completion = await openai.beta.chat.completions.parse({
+      model: 'gpt-4o-2024-08-06',
+      messages: [
+        {
+          role: 'system',
+          content: 'Jesteś asystentem kuchennym. Twoim zadaniem jest wyodrębnienie listy składników z tekstu. ' +
+                   'Dla każdego składnika podaj nazwę, ilość (jako liczba) i jednostkę (np. g, ml, szt, kg, łyżka). ' +
+                   'Jeśli ilość lub jednostka nie są podane, pomiń te pola.'
+        },
+        { role: 'user', content: `Wyodrębnij składniki z tego tekstu: "${text}"` },
+      ],
+      response_format: zodResponseFormat(VoiceIngredientsSchema, 'voice_ingredients'),
+    });
+
+    return completion.choices[0].message.parsed?.ingredients || [];
+  } catch (error) {
+    console.error('GPT voice parsing error:', error);
+    throw new Error('Błąd podczas interpretacji składników.');
+  }
+};

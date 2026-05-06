@@ -2,7 +2,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { fridgeService } from '../services/fridge.service';
 import type { FridgeItem } from '../services/fridge.service';
-import { Trash2, Plus, Search, Edit2, Check, X } from 'lucide-react';
+import { recipeService } from '../services/recipe.service';
+import { Trash2, Plus, Search, Edit2, Check, X, Mic, Loader2 } from 'lucide-react';
 
 const UNITS = ['szt.', 'g', 'kg', 'ml', 'l', 'opak.', 'ząbek', 'pęczek'];
 
@@ -15,6 +16,12 @@ export default function Fridge() {
   const [isLoading, setIsLoading] = useState(true);
   const [isAdding, setIsAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Voice state
+  const [isRecording, setIsRecording] = useState(false);
+  const [isProcessingVoice, setIsProcessingVoice] = useState(false);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
 
   // Edit state
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -79,6 +86,63 @@ export default function Fridge() {
       setError(err.response?.data?.message || 'Błąd dodawania składnika');
     } finally {
       setIsAdding(false);
+    }
+  };
+
+  const startRecording = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream);
+      mediaRecorderRef.current = recorder;
+      audioChunksRef.current = [];
+
+      recorder.ondataavailable = (e) => {
+        if (e.data.size > 0) audioChunksRef.current.push(e.data);
+      };
+
+      recorder.onstop = async () => {
+        const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+        await handleVoiceUpload(audioBlob);
+        stream.getTracks().forEach(track => track.stop());
+      };
+
+      recorder.start();
+      setIsRecording(true);
+    } catch (err) {
+      console.error('Error starting recording:', err);
+      setError('Nie udało się uzyskać dostępu do mikrofonu.');
+    }
+  };
+
+  const stopRecording = () => {
+    if (mediaRecorderRef.current && isRecording) {
+      mediaRecorderRef.current.stop();
+      setIsRecording(false);
+    }
+  };
+
+  const handleVoiceUpload = async (blob: Blob) => {
+    try {
+      setIsProcessingVoice(true);
+      setError(null);
+      
+      // 1. Parse voice to ingredients
+      const { ingredients, transcription } = await recipeService.parseVoice(blob);
+      
+      if (ingredients.length === 0) {
+        setError(`Nie rozpoznano składników w mowie: "${transcription}"`);
+        return;
+      }
+
+      // 2. Batch add to fridge
+      await fridgeService.addFridgeItemsBatch(ingredients);
+      
+      // 3. Refresh list
+      await fetchItems();
+    } catch (err: any) {
+      setError(err.response?.data?.message || 'Błąd przetwarzania mowy');
+    } finally {
+      setIsProcessingVoice(false);
     }
   };
 
@@ -178,13 +242,37 @@ export default function Fridge() {
             </select>
             <button
               onClick={() => handleAdd(inputValue)}
-              disabled={isAdding || !inputValue.trim()}
+              disabled={isAdding || isProcessingVoice || !inputValue.trim()}
               className="px-4 py-3 bg-green-600 text-white rounded-xl hover:bg-green-700 disabled:opacity-50 transition-colors shadow-sm flex items-center justify-center"
             >
               <Plus size={20} />
             </button>
+            <button
+              onClick={isRecording ? stopRecording : startRecording}
+              disabled={isAdding || isProcessingVoice}
+              className={`px-4 py-3 rounded-xl transition-all shadow-sm flex items-center justify-center ${
+                isRecording 
+                  ? 'bg-red-500 text-white animate-pulse' 
+                  : 'bg-blue-100 text-blue-600 hover:bg-blue-200'
+              }`}
+              title={isRecording ? 'Zatrzymaj nagrywanie' : 'Dodaj głosowo'}
+            >
+              {isProcessingVoice ? <Loader2 className="animate-spin" size={20} /> : <Mic size={20} />}
+            </button>
           </div>
         </div>
+        {isRecording && (
+          <p className="text-xs text-red-500 mt-2 font-medium flex items-center gap-1">
+            <span className="w-2 h-2 bg-red-500 rounded-full animate-ping"></span>
+            Nagrywanie... Powiedz co chcesz dodać (np. "dwa litry mleka i masło")
+          </p>
+        )}
+        {isProcessingVoice && (
+          <p className="text-xs text-blue-500 mt-2 font-medium flex items-center gap-1">
+            <Loader2 className="animate-spin" size={12} />
+            Analizowanie mowy przez AI...
+          </p>
+        )}
       </div>
 
       {error && (

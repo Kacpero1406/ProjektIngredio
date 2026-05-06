@@ -100,3 +100,26 @@ Przed kliknięciem "Generuj Przepis", użytkownik może (ale nie musi) wybrać z
 Po zalogowaniu, użytkownik zawsze widzi swój adres email w górnym rogu (lub na dole na telefonie). Kliknięcie "Wyloguj" czyści token z pamięci przeglądarki i przenosi do ekranu logowania.
 
 ---
+
+## [2026-05-06] Głosowe Dodawanie Składników (Whisper & GPT-4o)
+
+**Cel:** Maksymalne uproszczenie wprowadzania produktów do lodówki poprzez wykorzystanie mowy.
+
+### Zmiany Techniczne:
+- **Shared Schema**: Dodano `VoiceIngredientsSchema` dla strukturyzowanych danych z AI.
+- **Recipe Service (STT/NLP)**:
+  - Zaimplementowano obsługę przesyłania plików audio (`multer`).
+  - Zintegrowano model **OpenAI Whisper** do precyzyjnej transkrypcji mowy (język polski).
+  - Wykorzystano **GPT-4o Structured Outputs** do zamiany tekstu na listę obiektów (nazwa, ilość, jednostka).
+- **Fridge Service**:
+  - Dodano endpoint `POST /batch` pozwalający na masowe dodawanie wielu produktów w jednym zapytaniu.
+- **Frontend**:
+  - Wdrożono nagrywanie dźwięku w przeglądarce (`MediaRecorder API`).
+  - Dodano przycisk mikrofonu z wizualną sygnalizacją nagrywania (pulsowanie).
+  - Wprowadzono system komunikatów o statusie ("Analizowanie mowy przez AI...").
+  - Automatyczne odświeżanie listy po rozpoznaniu i dodaniu produktów.
+
+### Sposób Użycia:
+Użytkownik klika ikonę mikrofonu w zakładce Lodówka, mówi np. "Dwa litry mleka, pół kilo mąki i sól", po czym ponownie klika mikrofon. System automatycznie rozpozna produkty i doda je do listy z poprawnymi jednostkami.
+
+---
