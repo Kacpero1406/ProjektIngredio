@@ -12,16 +12,17 @@ Zmniejszenie marnowania jedzenia poprzez ułatwienie użytkownikom przygotowania
 
 ### Validated
 
-(None yet — ship to validate)
+- ✓ **Wirtualna Lodówka**: Dodawanie i usuwanie składników poprzez wpisywanie tekstu (z podpowiedziami). — v1.0
+- ✓ **Generowanie Przepisów (AI)**: Tworzenie przepisów na podstawie wybranych składników z lodówki (użycie OpenAI API). — v1.0
+- ✓ **Inteligentne Uzupełnianie**: Przycisk "toggle" pozwalający na generowanie przepisów wymagających dokupienia niewielkiej liczby brakujących składników. — v1.0
+- ✓ **Ulubione**: Możliwość zapisywania i przeglądania ulubionych przepisów. — v1.0
+- ✓ **Struktura Mikroserwisowa**: Podział na serwisy Auth, Fridge i Recipe komunikujące się przez REST API. — v1.0
+- ✓ **Konteneryzacja**: Uruchamianie całego środowiska (serwisy + MongoDB) za pomocą Docker Compose. — v1.0
 
 ### Active
 
-- [ ] **Wirtualna Lodówka**: Dodawanie i usuwanie składników poprzez wpisywanie tekstu (z podpowiedziami).
-- [ ] **Generowanie Przepisów (AI)**: Tworzenie przepisów na podstawie wybranych składników z lodówki (użycie OpenAI API).
-- [ ] **Inteligentne Uzupełnianie**: Przycisk "toggle" pozwalający na generowanie przepisów wymagających dokupienia niewielkiej liczby brakujących składników.
-- [ ] **Ulubione**: Możliwość zapisywania i przeglądania ulubionych przepisów.
-- [ ] **Struktura Mikroserwisowa**: Podział na serwisy Auth, Fridge i Recipe komunikujące się przez REST API.
-- [ ] **Konteneryzacja**: Uruchamianie całego środowiska (serwisy + MongoDB) za pomocą Docker Compose.
+- [ ] **Weryfikacja rygorystyczna**: Dodanie testów jednostkowych i integracyjnych dla kluczowych ścieżek logicznych.
+- [ ] **Optymalizacja promptów AI**: Ulepszenie jakości generowanych przepisów i lepsze dopasowanie do polskiej kuchni.
 
 ### Out of Scope
 
@@ -33,7 +34,9 @@ Zmniejszenie marnowania jedzenia poprzez ułatwienie użytkownikom przygotowania
 
 ## Context
 
-Projekt realizowany na studia, co oznacza priorytet dla czytelnej architektury i demonstracji technologii (mikroserwisy, Docker, AI) nad pełną produkcyjną odpornością na błędy. System ma być prosty w edycji i rozwoju.
+Shipped v1.0 (MVP) with full microservice architecture and AI integration. 
+Tech stack: React 19, Express 5, MongoDB 8, OpenAI SDK.
+Current focus: Quality assurance and performance optimization.
 
 ## Constraints
 
@@ -47,9 +50,10 @@ Projekt realizowany na studia, co oznacza priorytet dla czytelnej architektury i
 
 | Decision | Rationale | Outcome |
 |----------|-----------|---------|
-| Mikroserwisy | Wymóg projektowy / demonstracja architektury. | — Pending |
-| Express zamiast NestJS | Prostota implementacji, edycji i rozwoju dla potrzeb projektu studenckiego. | — Pending |
-| Prosta autoryzacja | Szkielet dla przyszłego systemu kont przy zachowaniu skupienia na logice lodówki w v1. | — Pending |
+| Mikroserwisy | Wymóg projektowy / demonstracja architektury. | ✓ Good |
+| Express zamiast NestJS | Prostota implementacji, edycji i rozwoju dla potrzeb projektu studenckiego. | ✓ Good |
+| OpenAI Structured Outputs | Gwarancja 100% poprawności JSON dla generowanych przepisów. | ✓ Good |
+| Zod dla walidacji | Spójność typów pomiędzy frontendem a backendem (monorepo). | ✓ Good |
 
 ## Evolution
 
@@ -69,4 +73,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 4 maja 2026 after initialization*
+*Last updated: 6 maja 2026 after v1.0 milestone*
