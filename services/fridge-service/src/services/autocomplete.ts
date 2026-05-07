@@ -15,9 +15,9 @@ const fuse = new Fuse(ingredientsData, {
 });
 
 /**
- * Searches for ingredients matching the query.
- * @param query The search query string.
- * @returns Top 10 matching ingredients.
+ * Wyszukuje składniki pasujące do zapytania.
+ * @param query Szukana fraza.
+ * @returns 10 najlepiej pasujących składników.
  */
 export const searchIngredients = (query: string) => {
   if (!query) return [];

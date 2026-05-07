@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { authService } from '../services/auth.service';
+import { AuthLayout } from '../components/auth/AuthLayout';
+import { Mail, Lock, Loader2, ArrowRight } from 'lucide-react';
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -20,7 +22,7 @@ export default function Login() {
     try {
       const data = await authService.login({ email, password });
       login(data.token);
-      navigate('/fridge');
+      navigate('/');
     } catch (err: any) {
       setError(err.response?.data?.error || 'Błąd logowania. Sprawdź dane i spróbuj ponownie.');
     } finally {
@@ -29,58 +31,73 @@ export default function Login() {
   };
 
   return (
-    <div className="flex items-center justify-center h-full min-h-[70vh]">
-      <div className="bg-white p-8 rounded-2xl shadow-sm border border-gray-100 w-full max-w-md">
-        <div className="text-center mb-8">
-          <h1 className="text-2xl font-bold text-gray-800">Witaj ponownie!</h1>
-          <p className="text-gray-500 mt-2">Zaloguj się, aby uzyskać dostęp do swojej lodówki.</p>
-        </div>
-
+    <AuthLayout 
+      title="Witaj ponownie" 
+      subtitle="Twoja wirtualna kuchnia już na Ciebie czeka."
+    >
+      <form onSubmit={handleSubmit} className="space-y-6">
         {error && (
-          <div className="mb-6 p-3 bg-red-50 text-red-700 rounded-lg text-sm text-center">
+          <div className="p-4 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-sm text-center">
             {error}
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition-colors"
-              placeholder="twój@email.com"
-            />
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <label className="text-sm font-medium text-slate-300 ml-1">Email</label>
+            <div className="relative">
+              <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" size={18} />
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="w-full bg-white/5 border border-white/10 rounded-xl pl-12 pr-4 py-3 text-white focus:border-emerald-500 outline-none transition-all"
+                placeholder="twój@email.com"
+              />
+            </div>
           </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Hasło</label>
-            <input
-              type="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition-colors"
-              placeholder="••••••••"
-            />
-          </div>
-          <button
-            type="submit"
-            disabled={isLoading}
-            className="w-full py-3 bg-green-600 text-white rounded-xl font-medium hover:bg-green-700 transition-colors disabled:opacity-50 mt-4"
-          >
-            {isLoading ? 'Logowanie...' : 'Zaloguj się'}
-          </button>
-        </form>
 
-        <p className="mt-6 text-center text-sm text-gray-600">
+          <div className="space-y-2">
+            <label className="text-sm font-medium text-slate-300 ml-1">Hasło</label>
+            <div className="relative">
+              <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" size={18} />
+              <input
+                type="password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full bg-white/5 border border-white/10 rounded-xl pl-12 pr-4 py-3 text-white focus:border-emerald-500 outline-none transition-all"
+                placeholder="••••••••"
+              />
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          disabled={isLoading}
+          className="w-full py-4 glass-button-primary rounded-xl font-bold flex items-center justify-center gap-2 group disabled:opacity-50"
+        >
+          {isLoading ? (
+            <Loader2 className="animate-spin" size={20} />
+          ) : (
+            <>
+              Zaloguj się
+              <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+            </>
+          )}
+        </button>
+      </form>
+
+      <div className="mt-8 text-center">
+        <p className="text-slate-400 text-sm">
           Nie masz jeszcze konta?{' '}
-          <Link to="/register" className="text-green-600 font-medium hover:underline">
-            Zarejestruj się
+          <Link to="/register" className="text-emerald-500 font-bold hover:text-emerald-400 transition-colors">
+            Stwórz je teraz
           </Link>
         </p>
       </div>
-    </div>
+    </AuthLayout>
   );
 }

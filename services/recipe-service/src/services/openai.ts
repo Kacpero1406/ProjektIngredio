@@ -5,8 +5,15 @@ import { RecipeSchema, VoiceIngredientsSchema } from '@ingredio/shared';
 
 dotenv.config();
 
+const apiKey = process.env.OPENAI_API_KEY;
+
+if (!apiKey || apiKey === 'your_openai_api_key_here') {
+  console.error('BŁĄD KRYTYCZNY: Brak klucza OPENAI_API_KEY w zmiennych środowiskowych.');
+  console.error('Upewnij się, że plik .env zawiera poprawny klucz API OpenAI.');
+}
+
 const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
+  apiKey: apiKey,
 });
 
 const PANTRY_STAPLES = [
@@ -28,12 +35,11 @@ export const generateRecipeFromIngredients = async (
       Jesteś profesjonalnym szefem kuchni. Twoim zadaniem jest stworzenie kreatywnego przepisu na podstawie składników dostarczonych przez użytkownika oraz nałożonych filtrów.
 
       ZASADY DOTYCZĄCE SKŁADNIKÓW:
-      1. WYBRANE SKŁADNIKI: To Twoja baza. Staraj się użyć większości z nich. Oznacz je jako 'isOwned: true' i 'isStaple: false'.
-      2. INNE SKŁADNIKI Z LODÓWKI: Jeśli ta lista nie jest pusta, możesz ich użyć do wzbogacenia przepisu. Oznacz je jako 'isOwned: true' i 'isStaple: false'. Jeśli lista jest pusta, NIE MOŻESZ używać żadnych innych składników z lodówki użytkownika poza tymi z listy WYBRANE.
-      3. PRZYPRAWY I DODATKI (Staples): Przyjmij, że użytkownik ZAWSZE posiada te produkty: ${PANTRY_STAPLES.join(', ')}. Każda inna przyprawa (zioła, suszone przyprawy) lub podstawowy płyn (woda) również powinna być traktowana jako Staple. 
-         UWAGA: USTAW 'isStaple: true' TYLKO DLA TYCH PRODUKTÓW. Wszystkie inne składniki (warzywa, mięso, nabiał itp.) muszą mieć 'isStaple: false'.
-      4. SMART SUPPLEMENT: Jeśli flaga 'smartSupplement' jest ustawiona na TAK, możesz dodać dodatkowe składniki ze sklepu. Oznacz je jako 'isOwned: false' i 'isStaple: false'.
-      5. Jeśli flaga 'smartSupplement' jest ustawiona na NIE, używaj WYŁĄCZNIE składników z punktów 1, 2 i 3.
+      1. WYBRANE SKŁADNIKI: To Twoja baza. MUSISZ użyć ich jako głównych elementów potrawy. Oznacz je jako 'isOwned: true' i 'isStaple: false'.
+      2. INNE SKŁADNIKI Z LODÓWKI: Możesz ich użyć TYLKO jeśli lista 'unselectedIngredients' nie jest pusta. Jeśli ta lista jest pusta, KATEGORYCZNIE NIE MOŻESZ dodawać żadnych innych produktów z lodówki użytkownika poza tymi wybranymi.
+      3. PRZYPRAWY I DODATKI (Staples): Przyjmij, że użytkownik posiada WYŁĄCZNIE te produkty: ${PANTRY_STAPLES.join(', ')}. Każda inna przyprawa spoza tej listy musi być traktowana jako 'smartSupplement'.
+      4. SMART SUPPLEMENT: Jeśli flaga 'smartSupplement' jest TAK, możesz dodać MAX 3 dodatkowe składniki ze sklepu. Oznacz je jako 'isOwned: false' i 'isStaple: false'.
+      5. RYGRORYSTYCZNE OGRANICZENIE: Jeśli flaga 'smartSupplement' jest NIE, KATEGORYCZNIE ZABRANIA SIĘ dodawania jakichkolwiek składników spoza punktów 1, 2 i 3. Nie dodawaj nawet natki pietruszki czy czosnku, jeśli nie ma ich na liście.
 
       ZASADY DOTYCZĄCE FILTRÓW:
       - Jeśli użytkownik określił filtr (wartość inna niż 'Dowolny'/'Dowolna'), MUSISZ się go bezwzględnie trzymać.

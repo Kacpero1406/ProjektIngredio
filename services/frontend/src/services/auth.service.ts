@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { api } from './api';
 
 const API_URL = '/api/auth';
 
@@ -37,5 +38,20 @@ export const authService = {
 
   isAuthenticated: () => {
     return !!localStorage.getItem('ingredio_token');
+  },
+
+  getMe: async () => {
+    const response = await api.get(`${API_URL}/me`);
+    return response.data;
+  },
+
+  updateMe: async (data: { name?: string, settings?: any }) => {
+    const response = await api.patch(`${API_URL}/me`, data);
+    return response.data;
+  },
+
+  changePassword: async (data: any) => {
+    const response = await api.post(`${API_URL}/change-password`, data);
+    return response.data;
   }
 };

@@ -9,26 +9,32 @@ import Register from './pages/Register';
 import Fridge from './pages/Fridge';
 import Recipes from './pages/Recipes';
 import Favorites from './pages/Favorites';
+import Profile from './pages/Profile';
+import Pricing from './pages/Pricing';
+import Settings from './pages/Settings';
 
 function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
         <Routes>
-          {/* Public routes */}
+          {/* Ścieżki publiczne */}
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
+          <Route path="/pricing" element={<Pricing />} />
 
-          {/* Routes with Layout */}
+          {/* Ścieżki z układem Layout */}
           <Route element={<Layout />}>
-            {/* Landing page (public, but in layout) */}
+            {/* Strona główna (publiczna, ale w układzie Layout) */}
             <Route path="/" element={<Home />} />
             
-            {/* Protected routes */}
+            {/* Ścieżki chronione */}
             <Route element={<ProtectedRoute />}>
               <Route path="/fridge" element={<Fridge />} />
               <Route path="/recipes" element={<Recipes />} />
               <Route path="/favorites" element={<Favorites />} />
+              <Route path="/profile" element={<Profile />} />
+              <Route path="/settings" element={<Settings />} />
             </Route>
           </Route>
         </Routes>

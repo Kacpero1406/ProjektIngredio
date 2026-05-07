@@ -40,7 +40,7 @@ export const fridgeService = {
     const response = await api.get(`${API_URL}/search`, {
       params: { q: query },
     });
-    // Backend might return objects like { name: "pomidor" } instead of strings
+    // Backend może zwracać obiekty typu { name: "pomidor" } zamiast ciągów znaków
     return response.data.map((item: { name: string } | string) => typeof item === 'string' ? item : item.name);
   },
 };

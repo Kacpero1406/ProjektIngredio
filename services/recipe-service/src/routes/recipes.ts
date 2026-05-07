@@ -4,13 +4,11 @@ import { Recipe } from '../models/Recipe.js';
 import { RecipeSchema } from '@ingredio/shared';
 import { generateRecipeFromIngredients, transcribeAudio, parseVoiceIngredients } from '../services/openai.js';
 import multer from 'multer';
-import fs from 'fs';
-import path from 'path';
 
 const router = Router();
 const upload = multer({ storage: multer.memoryStorage() });
 
-// Rate limiting dla generowania przepisów - max 5 zapytań na 15 minut na IP
+// Limiter dla endpointu generowania przepisu (ochrona zasobów AI)
 const generateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 5,
@@ -20,111 +18,173 @@ const generateLimiter = rateLimit({
 });
 
 /**
- * POST /api/recipes/generate
- * Generowanie przepisu przez AI na podstawie listy składników.
+ * @openapi
+ * components:
+ *   schemas:
+ *     RecipeIngredient:
+ *       type: object
+ *       properties:
+ *         name: { type: string }
+ *         amount: { type: string }
+ *         unit: { type: string }
+ *         isOwned: { type: boolean }
+ *         isStaple: { type: boolean }
+ *     Recipe:
+ *       type: object
+ *       properties:
+ *         _id: { type: string }
+ *         title: { type: string }
+ *         ingredients:
+ *           type: array
+ *           items: { $ref: '#/components/schemas/RecipeIngredient' }
+ *         instructions:
+ *           type: array
+ *           items: { type: string }
+ *         prepTimeMinutes: { type: number }
+ *         difficulty: { type: string, enum: [Łatwy, Średni, Trudny] }
+ */
+
+/**
+ * @openapi
+ * /api/recipes/generate:
+ *   post:
+ *     summary: Generate a new recipe using AI
+ *     tags: [Recipes]
+ *     security: [{ bearerAuth: [] }]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema: 
+ *             type: object
+ *             required: [ingredients]
+ *             properties:
+ *               ingredients: { type: array, items: { type: string } }
+ *               unselectedIngredients: { type: array, items: { type: string } }
+ *               smartSupplement: { type: boolean }
+ *               filters: { type: object }
+ *     responses:
+ *       200:
+ *         description: Generated recipe
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Recipe' }
  */
 router.post('/generate', generateLimiter, async (req: any, res) => {
   try {
     const { ingredients, unselectedIngredients, smartSupplement, filters } = req.body;
-
     if (!ingredients || !Array.isArray(ingredients) || ingredients.length === 0) {
       return res.status(400).json({ message: 'Lista składników jest wymagana.' });
     }
-
-    const recipe = await generateRecipeFromIngredients(
-      ingredients, 
-      unselectedIngredients || [], 
-      !!smartSupplement,
-      filters
-    );
+    const recipe = await generateRecipeFromIngredients(ingredients, unselectedIngredients || [], !!smartSupplement, filters);
     res.json(recipe);
   } catch (error: any) {
-    console.error('Recipe generation error:', error);
     res.status(500).json({ message: error.message || 'Błąd podczas generowania przepisu.' });
   }
 });
 
 /**
- * GET /api/recipes/favorites
- * Pobieranie ulubionych przepisów użytkownika.
+ * @openapi
+ * /api/recipes/favorites:
+ *   get:
+ *     summary: Get user favorite recipes
+ *     tags: [Favorites]
+ *     security: [{ bearerAuth: [] }]
+ *     responses:
+ *       200:
+ *         description: List of recipes
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items: { $ref: '#/components/schemas/Recipe' }
  */
 router.get('/favorites', async (req: any, res) => {
   try {
     const recipes = await Recipe.find({ userId: req.user.userId }).sort({ createdAt: -1 });
     res.json(recipes);
   } catch (error) {
-    console.error('Error fetching favorite recipes:', error);
     res.status(500).json({ message: 'Błąd serwera' });
   }
 });
 
 /**
- * POST /api/recipes/favorites
- * Zapisywanie przepisu do ulubionych.
- * Walidacja Zod.
+ * @openapi
+ * /api/recipes/favorites:
+ *   post:
+ *     summary: Save recipe to favorites
+ *     tags: [Favorites]
+ *     security: [{ bearerAuth: [] }]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema: { $ref: '#/components/schemas/Recipe' }
+ *     responses:
+ *       201: { description: Recipe saved }
  */
 router.post('/favorites', async (req: any, res) => {
   try {
     const validatedData = RecipeSchema.parse(req.body);
-    
-    const newRecipe = new Recipe({
-      ...validatedData,
-      userId: req.user.userId
-    });
-
+    const newRecipe = new Recipe({ ...validatedData, userId: req.user.userId });
     await newRecipe.save();
     res.status(201).json(newRecipe);
   } catch (error: any) {
-    if (error.name === 'ZodError') {
-      return res.status(400).json({ message: 'Nieprawidłowe dane przepisu', errors: error.errors });
-    }
-    console.error('Error saving favorite recipe:', error);
     res.status(500).json({ message: 'Błąd serwera' });
   }
 });
 
 /**
- * DELETE /api/recipes/favorites/:id
- * Usuwanie przepisu z ulubionych.
+ * @openapi
+ * /api/recipes/favorites/{id}:
+ *   delete:
+ *     summary: Remove recipe from favorites
+ *     tags: [Favorites]
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *     responses:
+ *       200: { description: Removed }
  */
 router.delete('/favorites/:id', async (req: any, res) => {
   try {
-    const recipe = await Recipe.findOneAndDelete({
-      _id: req.params.id,
-      userId: req.user.userId
-    });
-
-    if (!recipe) {
-      return res.status(404).json({ message: 'Nie znaleziono przepisu lub brak uprawnień' });
-    }
-
+    const recipe = await Recipe.findOneAndDelete({ _id: req.params.id, userId: req.user.userId });
+    if (!recipe) return res.status(404).json({ message: 'Nie znaleziono przepisu' });
     res.json({ message: 'Usunięto przepis z ulubionych' });
   } catch (error) {
-    console.error('Error deleting favorite recipe:', error);
     res.status(500).json({ message: 'Błąd serwera' });
   }
 });
 
 /**
- * POST /api/recipes/voice-parse
- * Transkrypcja i interpretacja składników z pliku audio (używa pamięci RAM).
+ * @openapi
+ * /api/recipes/voice-parse:
+ *   post:
+ *     summary: Parse voice to ingredients (Whisper + GPT)
+ *     tags: [Voice]
+ *     security: [{ bearerAuth: [] }]
+ *     requestBody:
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               audio: { type: string, format: binary }
+ *     responses:
+ *       200:
+ *         description: Voice analysis result
  */
 router.post('/voice-parse', upload.single('audio'), async (req: any, res) => {
-  if (!req.file) {
-    return res.status(400).json({ message: 'Brak pliku audio.' });
-  }
-
+  if (!req.file) return res.status(400).json({ message: 'Brak pliku audio.' });
   try {
-    // 1. Transkrypcja Whisper (z bufora w pamięci)
     const transcription = await transcribeAudio(req.file.buffer);
-    
-    // 2. Interpretacja GPT
     const ingredients = await parseVoiceIngredients(transcription);
-
     res.json({ ingredients, transcription });
   } catch (error: any) {
-    console.error('Voice parse error details:', error);
-    res.status(500).json({ message: error.message || 'Błąd podczas przetwarzania mowy.' });
+    res.status(500).json({ message: error.message || 'Błąd przetwarzania mowy.' });
   }
 });
 

@@ -10,7 +10,10 @@
   ],
   "scripts": {
     "dev": "docker compose up",
-    "test": "npm test --workspaces"
+    "test": "npm test --workspaces",
+    "test:ui": "npm test -w services/frontend",
+    "test:backend": "npm test -w services/auth-service -w services/fridge-service -w services/recipe-service",
+    "coverage": "npm test --workspaces -- --coverage"
   },
   "keywords": [],
   "author": "",

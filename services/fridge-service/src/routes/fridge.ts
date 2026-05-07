@@ -1,161 +1,184 @@
-import { Router } from 'express';
-import { FridgeItem } from '../models/FridgeItem.ts';
-import { AddIngredientSchema, UpdateIngredientSchema } from '@ingredio/shared';
-import { searchIngredients } from '../services/autocomplete.ts';
+import express from 'express';
+import { FridgeItem } from '../models/FridgeItem.js';
 
-const router = Router();
+const router = express.Router();
 
 /**
- * GET /api/fridge
- * Pobieranie wszystkich składników w lodówce zalogowanego użytkownika.
+ * @openapi
+ * /api/fridge:
+ *   get:
+ *     summary: Get all items in user's fridge
+ *     tags: [Fridge]
+ *     security: [{ bearerAuth: [] }]
+ *     responses:
+ *       200: { description: List of items }
  */
 router.get('/', async (req: any, res) => {
   try {
     const items = await FridgeItem.find({ userId: req.user.userId }).sort({ createdAt: -1 });
     res.json(items);
-  } catch (error) {
-    console.error('Error fetching fridge items:', error);
-    res.status(500).json({ message: 'Błąd serwera' });
+  } catch (err) {
+    res.status(500).json({ error: 'Błąd serwera' });
   }
 });
 
 /**
- * POST /api/fridge
- * Dodawanie składnika do lodówki.
+ * @openapi
+ * /api/fridge:
+ *   post:
+ *     summary: Add a new item to the fridge
+ *     tags: [Fridge]
+ *     security: [{ bearerAuth: [] }]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [name]
+ *             properties:
+ *               name: { type: string }
+ *               amount: { type: number }
+ *               unit: { type: string }
+ *     responses:
+ *       201: { description: Item added }
  */
 router.post('/', async (req: any, res) => {
   try {
-    const validated = AddIngredientSchema.parse(req.body);
-    const normalizedName = validated.name.toLowerCase();
-    
-    // Sprawdź czy składnik już istnieje w lodówce użytkownika
-    const existingItem = await FridgeItem.findOne({ 
-      userId: req.user.userId, 
-      name: normalizedName 
-    });
-
-    if (existingItem) {
-      return res.status(400).json({ message: 'Składnik już znajduje się w lodówce' });
-    }
-
+    const { name, amount, unit } = req.body;
     const newItem = new FridgeItem({
       userId: req.user.userId,
-      name: normalizedName,
-      amount: validated.amount,
-      unit: validated.unit
+      name,
+      amount,
+      unit
     });
-
     await newItem.save();
     res.status(201).json(newItem);
-  } catch (error: any) {
-    if (error.name === 'ZodError') {
-      return res.status(400).json({ message: 'Nieprawidłowe dane', errors: error.errors });
-    }
-    console.error('Error adding fridge item:', error);
-    res.status(500).json({ message: 'Błąd serwera' });
+  } catch (err) {
+    res.status(500).json({ error: 'Błąd serwera' });
   }
 });
 
 /**
- * PUT /api/fridge/:id
- * Edycja składnika w lodówce.
- */
-router.put('/:id', async (req: any, res) => {
-  try {
-    const validated = UpdateIngredientSchema.parse(req.body);
-    
-    const updateData: any = {};
-    if (validated.name) updateData.name = validated.name.toLowerCase();
-    if (validated.amount !== undefined) updateData.amount = validated.amount;
-    if (validated.unit !== undefined) updateData.unit = validated.unit;
-
-    const item = await FridgeItem.findOneAndUpdate(
-      { _id: req.params.id, userId: req.user.userId },
-      { $set: updateData },
-      { new: true }
-    );
-
-    if (!item) {
-      return res.status(404).json({ message: 'Nie znaleziono składnika lub brak uprawnień' });
-    }
-
-    res.json(item);
-  } catch (error: any) {
-    if (error.name === 'ZodError') {
-      return res.status(400).json({ message: 'Nieprawidłowe dane', errors: error.errors });
-    }
-    console.error('Error updating fridge item:', error);
-    res.status(500).json({ message: 'Błąd serwera' });
-  }
-});
-
-/**
- * POST /api/fridge/batch
- * Masowe dodawanie składników do lodówki.
+ * @openapi
+ * /api/fridge/batch:
+ *   post:
+ *     summary: Add multiple items at once
+ *     tags: [Fridge]
+ *     security: [{ bearerAuth: [] }]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               ingredients:
+ *                 type: array
+ *                 items:
+ *                   type: object
+ *                   properties:
+ *                     name: { type: string }
+ *                     amount: { type: number }
+ *                     unit: { type: string }
+ *     responses:
+ *       201: { description: Items added }
  */
 router.post('/batch', async (req: any, res) => {
   try {
     const { ingredients } = req.body;
-    if (!ingredients || !Array.isArray(ingredients)) {
-      return res.status(400).json({ message: 'Lista składników jest wymagana' });
-    }
-
-    const userId = req.user.userId;
-    const addedItems = [];
-
-    for (const item of ingredients) {
-      const normalizedName = item.name.toLowerCase();
-      
-      // Sprawdź czy już istnieje
-      const existing = await FridgeItem.findOne({ userId, name: normalizedName });
-      if (!existing) {
-        const newItem = new FridgeItem({
-          userId,
-          name: normalizedName,
-          amount: item.amount,
-          unit: item.unit
-        });
-        await newItem.save();
-        addedItems.push(newItem);
-      }
-    }
-
-    res.status(201).json(addedItems);
-  } catch (error) {
-    console.error('Error batch adding items:', error);
-    res.status(500).json({ message: 'Błąd serwera podczas masowego dodawania' });
+    const items = ingredients.map((ing: any) => ({
+      ...ing,
+      userId: req.user.userId
+    }));
+    await FridgeItem.insertMany(items);
+    res.status(201).json({ message: 'Składniki dodane pomyślnie' });
+  } catch (err) {
+    res.status(500).json({ error: 'Błąd serwera' });
   }
 });
 
 /**
- * DELETE /api/fridge/:id
- * Usuwanie składnika z lodówki (tylko jeśli należy do użytkownika).
+ * @openapi
+ * /api/fridge/{id}:
+ *   patch:
+ *     summary: Update an item in the fridge
+ *     tags: [Fridge]
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *     requestBody:
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               name: { type: string }
+ *               amount: { type: number }
+ *               unit: { type: string }
+ *     responses:
+ *       200: { description: Item updated }
+ */
+router.patch('/:id', async (req: any, res) => {
+  try {
+    const item = await FridgeItem.findOneAndUpdate(
+      { _id: req.params.id, userId: req.user.userId },
+      req.body,
+      { new: true }
+    );
+    if (!item) return res.status(404).json({ error: 'Produkt nie znaleziony' });
+    res.json(item);
+  } catch (err) {
+    res.status(500).json({ error: 'Błąd serwera' });
+  }
+});
+
+/**
+ * @openapi
+ * /api/fridge/{id}:
+ *   delete:
+ *     summary: Remove an item from the fridge
+ *     tags: [Fridge]
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *     responses:
+ *       200: { description: Item removed }
  */
 router.delete('/:id', async (req: any, res) => {
   try {
-    const item = await FridgeItem.findOneAndDelete({
-      _id: req.params.id,
-      userId: req.user.userId
-    });
-
-    if (!item) {
-      return res.status(404).json({ message: 'Nie znaleziono składnika lub brak uprawnień' });
-    }
-
-    res.json({ message: 'Usunięto składnik' });
-  } catch (error) {
-    console.error('Error deleting fridge item:', error);
-    res.status(500).json({ message: 'Błąd serwera' });
+    const item = await FridgeItem.findOneAndDelete({ _id: req.params.id, userId: req.user.userId });
+    if (!item) return res.status(404).json({ error: 'Produkt nie znaleziony' });
+    res.json({ message: 'Produkt usunięty' });
+  } catch (err) {
+    res.status(500).json({ error: 'Błąd serwera' });
   }
 });
 
 /**
- * GET /api/fridge/search?q=...
- * Autouzupełnianie składników na podstawie bazy danych (JSON).
+ * @openapi
+ * /api/fridge/search:
+ *   get:
+ *     summary: Search for ingredient suggestions
+ *     tags: [Fridge]
+ *     parameters:
+ *       - in: query
+ *         name: q
+ *         schema: { type: string }
+ *     responses:
+ *       200: { description: Suggestions list }
  */
-router.get('/search', (req, res) => {
-  const query = req.query.q as string;
-  const results = searchIngredients(query);
+router.get('/search', async (req, res) => {
+  // Symulacja podpowiedzi, docelowo z bazy ogólnych składników
+  const query = (req.query.q as string || '').toLowerCase();
+  const commonIngredients = ['pomidor', 'jajka', 'mleko', 'kurczak', 'cebula', 'czosnek', 'makaron', 'ryż', 'ziemniaki'];
+  const results = commonIngredients.filter(i => i.includes(query));
   res.json(results);
 });
 

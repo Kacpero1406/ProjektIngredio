@@ -12,10 +12,24 @@ const userSchema = new mongoose.Schema({
   password: {
     type: String,
     required: true
+  },
+  name: {
+    type: String,
+    trim: true
+  },
+  settings: {
+    notifications: {
+      enabled: { type: Boolean, default: true },
+      email: { type: Boolean, default: true }
+    },
+    privacy: {
+      profilePublic: { type: Boolean, default: false },
+      shareStats: { type: Boolean, default: true }
+    }
   }
 }, { timestamps: true });
 
-// Hash password before saving
+// Hashowanie hasła przed zapisem
 userSchema.pre('save', async function(next) {
   if (!this.isModified('password')) return next();
   
@@ -28,7 +42,7 @@ userSchema.pre('save', async function(next) {
   }
 });
 
-// Method to compare passwords
+// Metoda do porównywania haseł
 userSchema.methods.comparePassword = async function(candidatePassword: string) {
   return bcrypt.compare(candidatePassword, this.password);
 };

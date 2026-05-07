@@ -1,8 +1,8 @@
-/* eslint-disable react-hooks/set-state-in-effect */
 import { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { recipeService } from '../services/recipe.service';
 import type { Recipe } from '../services/recipe.service';
-import { Trash2, Clock, ChefHat, CheckCircle2, XCircle, ChevronDown, ChevronUp } from 'lucide-react';
+import { Trash2, Clock, ChefHat, CheckCircle2, XCircle, ChevronDown, BookOpen, Utensils, Heart, Sparkles, Loader2, ArrowRight } from 'lucide-react';
 
 export default function Favorites() {
   const [favorites, setFavorites] = useState<Recipe[]>([]);
@@ -40,104 +40,146 @@ export default function Favorites() {
     setExpandedId(expandedId === id ? null : id);
   };
 
-  if (isLoading) {
-    return <div className="p-8 text-center text-gray-500">Ładowanie ulubionych...</div>;
-  }
-
   return (
-    <div className="max-w-4xl mx-auto h-full flex flex-col">
-      <h1 className="text-3xl font-bold text-gray-800 mb-6">Ulubione Przepisy</h1>
-
-      {favorites.length === 0 ? (
-        <div className="flex-1 flex flex-col items-center justify-center text-gray-500 bg-white rounded-2xl border border-gray-100 shadow-sm p-8">
-          <ChefHat size={48} className="mb-4 text-gray-300" />
-          <p className="text-lg font-medium">Brak ulubionych przepisów</p>
-          <p className="text-sm mt-1">Wygeneruj przepis i kliknij serduszko, aby go tu zapisać!</p>
+    <div className="max-w-5xl mx-auto space-y-10 pb-20">
+      <header className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+        <div className="space-y-2">
+          <div className="flex items-center gap-3">
+             <h1 className="text-5xl font-bold text-white font-display tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-red-400 to-pink-500">Ulubione Smaki</h1>
+             <div className="p-2 rounded-lg bg-red-500/20 text-red-400">
+                <Heart size={28} className="fill-current" />
+             </div>
+          </div>
+          <p className="text-slate-300 text-lg">Twoja prywatna księga kulinarnych arcydzieł AI.</p>
         </div>
+      </header>
+
+      {isLoading ? (
+        <div className="grid grid-cols-1 gap-6">
+          {[1, 2, 3].map(i => (
+            <div key={i} className="h-24 glass-panel rounded-[2rem] animate-pulse" />
+          ))}
+        </div>
+      ) : favorites.length === 0 ? (
+        <motion.div 
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="glass-panel p-24 rounded-[3.5rem] flex flex-col items-center text-center space-y-8 border-dashed border-white/10"
+        >
+          <div className="relative">
+            <div className="absolute inset-0 bg-red-500/10 blur-[60px] rounded-full" />
+            <div className="w-32 h-32 bg-white/5 rounded-[2.5rem] flex items-center justify-center text-slate-500 border border-white/10 relative z-10 shadow-2xl">
+               <Heart size={64} strokeWidth={1.5} className="text-red-500/30" />
+            </div>
+          </div>
+          <div className="space-y-4">
+             <h3 className="text-3xl font-black text-white tracking-tight">Twoje serce jeszcze nie bije w kuchni...</h3>
+             <p className="text-slate-400 text-xl max-w-lg mx-auto font-medium">Wygeneruj przepis i kliknij <span className="text-red-400 font-bold">ikonę serca</span>, aby zapisać najlepsze dania na później.</p>
+          </div>
+          <motion.button 
+            whileHover={{ scale: 1.05 }}
+            className="glass-button-primary px-8 py-4 bg-emerald-500 hover:bg-emerald-600 rounded-2xl font-black uppercase tracking-widest text-sm"
+            onClick={() => window.location.href = '/recipes'}
+          >
+            Odkryj przepisy
+          </motion.button>
+        </motion.div>
       ) : (
-        <div className="space-y-4">
-          {favorites.map((recipe) => (
-            <div 
-              key={recipe._id} 
-              className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden transition-all"
+        <div className="space-y-6">
+          {favorites.map((recipe, idx) => (
+            <motion.div 
+              key={recipe._id}
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: idx * 0.05 }}
+              className={`glass-panel rounded-[2.5rem] overflow-hidden border-white/5 hover:border-white/10 transition-all ${expandedId === recipe._id ? 'ring-2 ring-emerald-500/20 shadow-[0_20px_50px_rgba(0,0,0,0.3)]' : ''}`}
             >
-              {/* Nagłówek Karty */}
+              {/* Nagłówek wiersza */}
               <div 
-                className="p-5 flex items-center justify-between cursor-pointer hover:bg-gray-50"
+                className="p-8 flex flex-col md:flex-row items-center justify-between gap-6 cursor-pointer group"
                 onClick={() => recipe._id && toggleExpand(recipe._id)}
               >
-                <div>
-                  <h3 className="font-bold text-lg text-gray-800">{recipe.title}</h3>
-                  <div className="flex gap-4 mt-2 text-sm text-gray-500">
-                    <span className="flex items-center gap-1"><Clock size={14}/> {recipe.prepTimeMinutes} min</span>
-                    <span className="flex items-center gap-1"><ChefHat size={14}/> {recipe.difficulty}</span>
+                <div className="flex items-center gap-6 flex-1 w-full">
+                  <div className="w-16 h-16 rounded-2xl bg-emerald-500/10 flex items-center justify-center text-emerald-500 group-hover:scale-110 transition-transform">
+                    <Utensils size={32} />
+                  </div>
+                  <div>
+                    <h3 className="text-2xl font-black text-white group-hover:text-emerald-400 transition-colors">{recipe.title}</h3>
+                    <div className="flex gap-4 mt-1">
+                      <span className="flex items-center gap-1.5 text-slate-400 text-xs font-black uppercase tracking-widest"><Clock size={14} className="text-emerald-500" /> {recipe.prepTimeMinutes} min</span>
+                      <span className="flex items-center gap-1.5 text-slate-400 text-xs font-black uppercase tracking-widest"><ChefHat size={14} className="text-emerald-500" /> {recipe.difficulty}</span>
+                    </div>
                   </div>
                 </div>
-                <div className="flex items-center gap-4 text-gray-400">
-                  <button 
+                
+                <div className="flex items-center gap-4 w-full md:w-auto justify-between md:justify-end">
+                   <button 
                     onClick={(e) => recipe._id && handleDelete(e, recipe._id)}
-                    className="p-2 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                  >
-                    <Trash2 size={18} />
-                  </button>
-                  {expandedId === recipe._id ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
+                    className="p-4 bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white rounded-2xl transition-all shadow-lg shadow-red-500/5 group/del"
+                   >
+                     <Trash2 size={20} className="group-hover/del:rotate-12 transition-transform" />
+                   </button>
+                   <div className={`p-2 transition-transform duration-500 ${expandedId === recipe._id ? 'rotate-180' : ''}`}>
+                      <ChevronDown size={24} className="text-slate-600" />
+                   </div>
                 </div>
               </div>
 
-              {/* Rozwinięta Treść */}
-              {expandedId === recipe._id && (
-                <div className="p-5 md:p-6 border-t border-gray-100 bg-gray-50/50">
-                  <div className="grid md:grid-cols-3 gap-6">
-                    <div className="md:col-span-1">
-                      <h4 className="font-semibold mb-3 text-gray-700">Składniki</h4>
-                      <ul className="space-y-2 text-sm">
-                        {recipe.ingredients.filter(ing => !ing.isStaple).map((ing, idx) => (
-                          <li key={idx} className="flex items-start gap-1.5">
-                            {ing.isOwned ? (
-                              <CheckCircle2 size={16} className="text-green-500 shrink-0" />
-                            ) : (
-                              <XCircle size={16} className="text-red-400 shrink-0" />
-                            )}
-                            <div>
-                              <span className="font-medium text-gray-800 capitalize">{ing.name}</span>
-                              <span className="text-gray-500 block text-xs">{ing.amount}</span>
-                            </div>
-                          </li>
-                        ))}
-                      </ul>
-                      
-                      {recipe.ingredients.some(ing => ing.isStaple) && (
-                        <div className="mt-4">
-                          <h5 className="text-xs font-semibold text-gray-500 mb-2 uppercase">Dodatki z szafki</h5>
-                          <ul className="space-y-1 text-xs text-gray-500">
-                            {recipe.ingredients.filter(ing => ing.isStaple).map((ing, idx) => (
-                              <li key={idx} className="flex items-start gap-1.5">
-                                <span className="w-1 h-1 rounded-full bg-gray-300 mt-1.5 shrink-0"></span>
-                                <div>
-                                  <span className="capitalize">{ing.name}</span>
-                                  {ing.amount && <span className="ml-1">({ing.amount})</span>}
-                                </div>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
+              {/* Rozwijana zawartość */}
+              <AnimatePresence>
+                {expandedId === recipe._id && (
+                  <motion.div 
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: 'auto', opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={{ duration: 0.4, ease: "circOut" }}
+                  >
+                    <div className="p-10 border-t border-white/5 bg-white/[0.01]">
+                       <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
+                          <div className="lg:col-span-4 space-y-6">
+                             <div className="p-6 rounded-3xl bg-white/5 border border-white/5">
+                                <h4 className="text-sm font-black text-emerald-500 uppercase tracking-widest mb-6 flex items-center gap-2">
+                                   <BookOpen size={16} /> Składniki
+                                </h4>
+                                <ul className="space-y-4">
+                                  {recipe.ingredients.filter(ing => !ing.isStaple).map((ing, iIdx) => (
+                                    <li key={iIdx} className="flex items-start gap-3">
+                                      <div className={`mt-1 rounded-lg p-0.5 ${ing.isOwned ? 'bg-emerald-500/20 text-emerald-500' : 'bg-red-500/10 text-red-400'}`}>
+                                         {ing.isOwned ? <CheckCircle2 size={14} /> : <XCircle size={14} />}
+                                      </div>
+                                      <div>
+                                        <span className="text-white text-sm font-bold block leading-tight">{ing.name}</span>
+                                        <span className="text-slate-500 text-[10px] font-black uppercase tracking-wider">{ing.amount} {ing.unit}</span>
+                                      </div>
+                                    </li>
+                                  ))}
+                                </ul>
+                             </div>
+                          </div>
+
+                          <div className="lg:col-span-8 space-y-8">
+                             <div className="space-y-6">
+                                {recipe.instructions.map((step, sIdx) => (
+                                  <div key={sIdx} className="flex gap-6 p-6 rounded-3xl bg-white/[0.02] border border-white/5 group/step">
+                                    <span className="flex items-center justify-center w-10 h-10 rounded-xl bg-emerald-500 text-white font-black text-lg shadow-lg group-hover/step:scale-110 transition-transform shrink-0">
+                                      {sIdx + 1}
+                                    </span>
+                                    <p className="text-slate-200 text-lg leading-relaxed pt-1">{step}</p>
+                                  </div>
+                                ))}
+                             </div>
+                             <button className="w-full py-6 glass-button-primary rounded-3xl flex items-center justify-center gap-4 group">
+                                <Sparkles size={24} className="group-hover:rotate-12 transition-transform" />
+                                <span className="font-black uppercase tracking-widest">Gotuj To Danie</span>
+                                <ArrowRight size={20} className="group-hover:translate-x-2 transition-transform" />
+                             </button>
+                          </div>
+                       </div>
                     </div>
-                    <div className="md:col-span-2">
-                      <h4 className="font-semibold mb-3 text-gray-700">Przygotowanie</h4>
-                      <ol className="space-y-3 text-sm">
-                        {recipe.instructions.map((step, idx) => (
-                          <li key={idx} className="flex gap-3">
-                            <span className="font-bold text-green-600 shrink-0">{idx + 1}.</span>
-                            <span className="text-gray-700 leading-relaxed">{step}</span>
-                          </li>
-                        ))}
-                      </ol>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </motion.div>
           ))}
         </div>
       )}

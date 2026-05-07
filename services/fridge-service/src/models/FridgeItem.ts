@@ -26,7 +26,7 @@ const fridgeItemSchema = new mongoose.Schema({
   }
 });
 
-// Normalize names to lowercase before saving (per RESEARCH.md pitfall)
+// Normalizacja nazw do małych liter przed zapisem (zgodnie z pułapką z RESEARCH.md)
 fridgeItemSchema.pre('save', function(next) {
   if (this.name) {
     this.name = this.name.toLowerCase();
